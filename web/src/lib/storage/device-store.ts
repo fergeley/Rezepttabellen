@@ -54,8 +54,8 @@ interface Index {
   infoVersion?: number;
 }
 
-/** Erhöhen, sobald RezeptInfo ein neues Feld bekommt (2: variante, 3: variante.art) */
-const INFO_VERSION = 3;
+/** Erhöhen, sobald RezeptInfo ein neues Feld bekommt (2: variante, 3: variante.art) oder ältere Apps gültige Dateien als fehlerhaft gespeichert haben (4: englische Dateien) */
+const INFO_VERSION = 4;
 
 interface VorratDatei {
   serverRev: number;

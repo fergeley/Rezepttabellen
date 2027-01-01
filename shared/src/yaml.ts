@@ -1,5 +1,6 @@
 import { parse, Document, isMap, isSeq, YAMLMap } from 'yaml';
 import { pruefeRezept, type Rezept, type PruefErgebnis } from './schema.ts';
+import { tr } from './sprache.ts';
 import { fileLanguage, toEnglishFile, toGermanModel, translateErrorPath, type FileLanguage } from './english-file.ts';
 
 export function leseRezeptYaml(text: string): PruefErgebnis {
@@ -7,7 +8,7 @@ export function leseRezeptYaml(text: string): PruefErgebnis {
   try {
     daten = parse(text);
   } catch (e) {
-    return { ok: false, fehler: [`YAML-Syntaxfehler: ${(e as Error).message}`] };
+    return { ok: false, fehler: [tr('YAML-Syntaxfehler: {0}', (e as Error).message)] };
   }
   const englisch = fileLanguage(daten) === 'en';
   try {
@@ -29,7 +30,7 @@ export function rezeptZuYaml(r: Rezept, art: FileLanguage = 'de'): string {
   for (const k of SCHLUESSEL_REIHENFOLGE) {
     const v = (r as Record<string, unknown>)[k];
     if (v === undefined) continue;
-    if (Array.isArray(v) && v.length === 0 && k !== 'bilder') continue;
+    if (Array.isArray(v) && v.length === 0 && (k !== 'bilder' || art === 'en')) continue;
     sortiert[k] = v;
   }
   const en = art === 'en';

@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import { EINHEITEN } from './units.ts';
+import { tr } from './sprache.ts';
 
 const id = z
   .string()
   .min(1)
-  .regex(/^[a-z0-9][a-z0-9_-]*$/, 'nur Kleinbuchstaben, Ziffern, - und _');
+  .regex(/^[a-z0-9][a-z0-9_-]*$/, { error: () => tr('nur Kleinbuchstaben, Ziffern, - und _') });
 
 export const ZutatSchema = z.object({
   id,
@@ -89,22 +90,22 @@ export function pruefeRezept(daten: unknown): PruefErgebnis {
   if (!res.success) {
     return {
       ok: false,
-      fehler: res.error.issues.map((i) => `${i.path.join('.') || '(Rezept)'}: ${i.message}`),
+      fehler: res.error.issues.map((i) => `${i.path.join('.') || tr('(Rezept)')}: ${i.message}`),
     };
   }
   const r = res.data;
   const fehler: string[] = [];
   const ids = new Set<string>();
   for (const x of [...r.zutaten, ...r.schritte]) {
-    if (ids.has(x.id)) fehler.push(`ID „${x.id}“ ist doppelt vergeben`);
+    if (ids.has(x.id)) fehler.push(tr('ID „{0}“ ist doppelt vergeben', x.id));
     ids.add(x.id);
   }
   const verwendet = new Map<string, string>();
   const schrittIds = new Set(r.schritte.map((s) => s.id));
   for (const s of r.schritte) {
     for (const n of s.nimmt) {
-      if (!ids.has(n)) fehler.push(`Schritt „${s.id}“ verweist auf unbekannte ID „${n}“`);
-      else if (verwendet.has(n)) fehler.push(`„${n}“ wird in „${verwendet.get(n)}“ und „${s.id}“ verwendet`);
+      if (!ids.has(n)) fehler.push(tr('Schritt „{0}“ verweist auf unbekannte ID „{1}“', s.id, n));
+      else if (verwendet.has(n)) fehler.push(tr('„{0}“ wird in „{1}“ und „{2}“ verwendet', n, verwendet.get(n)!, s.id));
       else verwendet.set(n, s.id);
     }
   }
@@ -119,7 +120,7 @@ export function pruefeRezept(daten: unknown): PruefErgebnis {
     status.set(sid, 2);
     return true;
   };
-  for (const s of r.schritte) if (!besuche(s.id)) { fehler.push(`Schritt „${s.id}“ ist Teil eines Zyklus`); break; }
+  for (const s of r.schritte) if (!besuche(s.id)) { fehler.push(tr('Schritt „{0}“ ist Teil eines Zyklus', s.id)); break; }
 
   return fehler.length ? { ok: false, fehler } : { ok: true, rezept: r };
 }

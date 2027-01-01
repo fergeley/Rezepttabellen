@@ -2,6 +2,8 @@
  * Recipe files can be written in German (rezept.yaml, zutaten, EL) or English (recipe.yaml, ingredients, tbsp).
  * The app always works with the German model; this file translates at the edge, when reading and writing YAML.
  */
+import { isAlias, isMap, isScalar, isSeq, parseDocument, type YAMLMap } from 'yaml';
+
 type Obj = Record<string, unknown>;
 export type FileLanguage = 'de' | 'en';
 
@@ -75,15 +77,15 @@ function convert(data: Obj, direction: FileLanguage): Obj {
   return out;
 }
 
-/** A file counts as English as soon as it uses one English top-level key. */
+/** `titel` always means German, so an extra English-looking key in a German file is ignored like any unknown key. */
 export function fileLanguage(data: unknown): FileLanguage {
   const english = flip(KEYS.root);
-  return isObj(data) && Object.keys(data).some((k) => Object.hasOwn(english, k)) ? 'en' : 'de';
+  return isObj(data) && !Object.hasOwn(data, 'titel') && Object.keys(data).some((k) => Object.hasOwn(english, k)) ? 'en' : 'de';
 }
 
-/** Parsed YAML in either language → German model (not validated yet). Throws if a key appears in both languages. */
+/** Parsed YAML in either language → German model (not validated yet). Throws if an English file has the same key in both languages. */
 export function toGermanModel(data: unknown): unknown {
-  return isObj(data) ? convert(data, 'de') : data;
+  return isObj(data) && fileLanguage(data) === 'en' ? convert(data, 'de') : data;
 }
 
 /** German model → English file content. */
@@ -91,11 +93,47 @@ export function toEnglishFile(recipe: Obj): Obj {
   return convert(recipe, 'en');
 }
 
-/** "zutaten.3.menge: …" → "ingredients.3.amount: …", so that errors name the keys the file really uses. */
+/**
+ * Text of a German rezept.yaml → English. Only known keys, units and variant types are replaced,
+ * so comments, unknown keys and the layout stay. The caller must read the result back and compare.
+ */
+export function yamlToEnglish(text: string): string {
+  const doc = parseDocument(text);
+  const node = (x: unknown) => (isAlias(x) ? x.resolve(doc) : x);
+  const renameKeys = (x: unknown, map: Record<string, string>) => {
+    const m = node(x);
+    if (!isMap(m)) return null;
+    for (const { key } of m.items) {
+      if (!isScalar(key) || typeof key.value !== 'string' || !Object.hasOwn(map, key.value)) continue;
+      const name = map[key.value];
+      if (m.has(name)) throw new Error(`"${key.value}" and "${name}" are both used, keep only one`);
+      key.value = name;
+    }
+    return m;
+  };
+  const replaceValue = (m: YAMLMap | null, key: string, map: Record<string, string>) => {
+    const v = node(m?.get(key, true));
+    if (isScalar(v)) v.value = lookup(map, v.value);
+  };
+  const root = renameKeys(doc.contents, KEYS.root);
+  const items = (key: string) => {
+    const list = node(root?.get(key, true));
+    return isSeq(list) ? list.items : [];
+  };
+  for (const x of items('ingredients')) replaceValue(renameKeys(x, KEYS.zutaten), 'unit', UNITS);
+  for (const x of items('steps')) renameKeys(x, KEYS.schritte);
+  renameKeys(root?.get('time', true), KEYS.zeit);
+  replaceValue(renameKeys(root?.get('variant', true), KEYS.variante), 'type', VARIANT_TYPES);
+  renameKeys(root?.get('video', true), KEYS.video);
+  return doc.toString({ lineWidth: 0 });
+}
+
+/** "zutaten.3.menge: …" → "ingredients.3.amount: …", so that errors name the keys, units and types the file really uses. */
 export function translateErrorPath(message: string): string {
   const m = message.match(/^([\w.]+)(: .*)$/s);
   if (!m) return message;
   const [first, ...rest] = m[1].split('.');
   const level = (KEYS as Record<string, Record<string, string>>)[first] ?? {};
-  return [lookup(KEYS.root, first), ...rest.map((p) => lookup(level, p))].join('.') + m[2];
+  const values = rest.at(-1) === 'einheit' ? UNITS : rest.at(-1) === 'art' ? VARIANT_TYPES : {};
+  return [lookup(KEYS.root, first), ...rest.map((p) => lookup(level, p))].join('.') + m[2].replace(/"([^"]+)"/g, (_, v) => `"${lookup(values, v)}"`);
 }

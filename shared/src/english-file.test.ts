@@ -48,6 +48,11 @@ describe('English recipe files', () => {
   it('names the English keys in errors and refuses the same key twice', () => {
     const bad = leseRezeptYaml(english.replace('amount: 6', 'amount: lots'));
     expect(bad).toMatchObject({ ok: false, fehler: [expect.stringMatching(/^ingredients\.0\.amount: /)] });
-    expect(leseRezeptYaml('title: A\ntitel: B\n')).toMatchObject({ ok: false, fehler: [expect.stringContaining('mean the same')] });
+    expect(leseRezeptYaml(`${english}portionen: 4\n`)).toMatchObject({ ok: false, fehler: [expect.stringContaining('mean the same')] });
+    const unit = leseRezeptYaml(english.replace('unit: tbsp', 'unit: handful'));
+    expect(unit).toMatchObject({ ok: false, fehler: [expect.stringMatching(/^ingredients\.0\.unit: .*"tbsp".*"cup"/)] });
+  });
+  it('reads a German file as German even with extra English keys', () => {
+    expect(leseRezeptYaml('id: x\ntitel: B\ntitle: A\nsource: book\nservings: 3\n')).toEqual({ ok: true, rezept: { id: 'x', titel: 'B', tags: [], bilder: [], zutaten: [], schritte: [] } });
   });
 });

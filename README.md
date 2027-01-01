@@ -207,7 +207,10 @@ steps:
 ```
 
 Units: `g kg ml l oz lb tbsp tsp cup pinch piece clove bunch can pack tub slice` and `to taste`. To convert an
-existing collection: `DATA_DIR=/srv/rezepte npx tsx server/src/to-english.ts` (stop the server first).
+existing collection, stop the server and run `DATA_DIR=/srv/rezepte npx tsx server/src/to-english.ts`. It
+changes only names and units; comments and extra keys stay. Every recipe is read back and compared first, and
+the originals stay in `rezepte-backup-<date>/`. If you use the Android app, update it to 1.11 on every phone
+before converting: older versions show English recipes as broken.
 
 Every ingredient and every step is "taken" (`nimmt`) exactly once; the table is built from that.
 Each step is placed as far left as it can go and spans down over everything that feeds into it.

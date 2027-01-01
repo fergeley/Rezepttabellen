@@ -14,6 +14,7 @@ import {
   medienDesRezepts,
   istGueltigerMedienname,
   slugify,
+  tr,
   type Rezept,
   type RezeptInfo,
   type MedienInfo,
@@ -100,7 +101,7 @@ export class RezeptStore {
   abgleichen(): void {
     const ordner = fs
       .readdirSync(this.rezepteDir, { withFileTypes: true })
-      .filter((d) => d.isDirectory() && !d.name.startsWith('.') && !!dateienIn(path.join(this.rezepteDir, d.name)))
+      .filter((d) => d.isDirectory() && !d.name.startsWith('.') && !!dateienIn(path.join(this.rezepteDir, d.name), this.dateiSprache))
       .map((d) => d.name);
     const gesehen = new Set<string>();
     this.db.transaction(() => {
@@ -119,7 +120,8 @@ export class RezeptStore {
 
   private ordnerAbgleichen(slug: string, bereitsVergeben: Set<string>): string | null {
     const dir = path.join(this.rezepteDir, slug);
-    const { yamlPfad, notizenPfad } = dateienIn(dir)!;
+    const { yamlPfad, notizenPfad, ignoriert } = dateienIn(dir, this.dateiSprache)!;
+    for (const name of ignoriert) console.warn(`${slug}: ${tr('{0} wird nicht beachtet (doppelt)', name)}`);
     let yaml = fs.readFileSync(yamlPfad, 'utf8');
     const notizen = fs.existsSync(notizenPfad) ? fs.readFileSync(notizenPfad, 'utf8') : '';
 
@@ -222,7 +224,7 @@ export class RezeptStore {
     const z = this.zeile(id);
     if (!z || z.geloescht || !z.slug) throw new StoreFehler(404, 'Rezept nicht gefunden');
     const dir = path.join(this.rezepteDir, z.slug);
-    const dateien = dateienIn(dir);
+    const dateien = dateienIn(dir, this.dateiSprache);
     if (!dateien) throw new StoreFehler(404, 'Rezept nicht gefunden');
     const { yamlPfad, notizenPfad } = dateien;
     const yaml = fs.readFileSync(yamlPfad, 'utf8');
@@ -293,7 +295,7 @@ export class RezeptStore {
     const dir = path.join(this.rezepteDir, slug);
     fs.mkdirSync(dir, { recursive: true });
 
-    const dateien = dateienIn(dir) ?? pfadeFuer(dir, this.dateiSprache);
+    const dateien = dateienIn(dir, this.dateiSprache) ?? pfadeFuer(dir, this.dateiSprache);
     let sprache: FileLanguage = dateien.sprache;
     // Bisher referenzierte, jetzt nicht mehr verwendete Medien entfernen
     let altErstellt: string | undefined;
@@ -356,16 +358,16 @@ function pfadeFuer(dir: string, sprache: FileLanguage) {
   return { sprache, yamlPfad: path.join(dir, n.recipe), notizenPfad: path.join(dir, n.notes) };
 }
 
-/** Rezept- und Notizdatei eines Ordners, deutsch oder englisch benannt. null: kein Rezeptordner. */
-export function dateienIn(dir: string) {
-  for (const s of ['en', 'de'] as const) {
-    const p = pfadeFuer(dir, s);
-    if (!fs.existsSync(p.yamlPfad)) continue;
-    // Notizen unter dem Namen der anderen Sprache nicht übersehen
-    const andere = pfadeFuer(dir, s === 'en' ? 'de' : 'en').notizenPfad;
-    return !fs.existsSync(p.notizenPfad) && fs.existsSync(andere) ? { ...p, notizenPfad: andere } : p;
-  }
-  return null;
+/** Rezept- und Notizdatei eines Ordners. Der Name in der Sprache der Sammlung hat Vorrang, sonst gilt der andere. null: kein Rezeptordner. */
+export function dateienIn(dir: string, sammlung: FileLanguage) {
+  const eigene = pfadeFuer(dir, sammlung);
+  const andere = pfadeFuer(dir, sammlung === 'en' ? 'de' : 'en');
+  const da = fs.existsSync;
+  const p = da(eigene.yamlPfad) ? eigene : da(andere.yamlPfad) ? andere : null;
+  if (!p) return null;
+  const notizenPfad = da(eigene.notizenPfad) ? eigene.notizenPfad : da(andere.notizenPfad) ? andere.notizenPfad : p.notizenPfad;
+  const ignoriert = [andere.yamlPfad, andere.notizenPfad].filter((x) => da(x) && x !== p.yamlPfad && x !== notizenPfad).map((x) => path.basename(x));
+  return { ...p, notizenPfad, ignoriert };
 }
 
 /** Liegen die Rezepte in recipes/ (englisch) oder rezepte/ (deutsch)? */
