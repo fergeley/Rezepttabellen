@@ -1,7 +1,7 @@
 import { sprache } from '@mrt/shared';
 import type { Ernaehrung, KuehlschrankTreffer, RezeptInfo } from '@mrt/shared';
 
-/** Ein Rezept in der Übersicht, egal in welcher Darstellung (Kacheln, Details, Discover). */
+/** Ein Rezept in der Übersicht, egal in welcher Darstellung (Kacheln, Details). */
 export interface UebersichtEintrag {
   r: RezeptInfo;
   /** Zutatennamen (für Details und den Einkaufsstand) */

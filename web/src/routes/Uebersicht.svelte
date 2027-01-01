@@ -24,7 +24,6 @@
   import { variantenZusammenfassen, type UebersichtEintrag } from '../lib/uebersicht.ts';
   import RezeptKacheln from '../lib/components/RezeptKacheln.svelte';
   import RezeptDetails from '../lib/components/RezeptDetails.svelte';
-  import RezeptDiscover from '../lib/components/RezeptDiscover.svelte';
   import ZutatVorschlagFeld from '../lib/components/ZutatVorschlagFeld.svelte';
   import { store, istApp, nurLesen } from '../lib/app.ts';
   import { scrollWiederherstellen } from '../lib/router.svelte.ts';
@@ -142,17 +141,14 @@
 
   // ---------- Darstellung ----------
   let darstellung = $state<UebersichtModus>(einstellungen.uebersicht);
-  let sucheOffen = $state(false);
   const DARSTELLUNGEN: { wert: UebersichtModus; icon: string; label: string }[] = [
     { wert: 'kacheln', icon: '▦', label: tr('Kacheln') },
     { wert: 'details', icon: '☰', label: tr('Details') },
-    { wert: 'discover', icon: '▶', label: tr('Discover') },
   ];
   function darstellungWechseln(d: UebersichtModus) {
     darstellung = d;
     einstellungen.uebersicht = d;
   }
-  const discover = $derived(darstellung === 'discover');
 
   function zuruecksetzen() {
     filter.suche = '';
@@ -181,11 +177,11 @@
   }
 </script>
 
-<div class="seite-rand" class:discover>
+<div class="seite-rand">
   <div class="filter">
     <div class="werkzeuge">
       <div class="umschalter" role="group" aria-label={tr('Modus')}>
-        <button class:aktiv={filter.modus === 'suche'} onclick={() => (filter.modus === 'suche' && discover ? (sucheOffen = !sucheOffen) : (filter.modus = 'suche'))}>🔍 {tr('Suchen')}</button>
+        <button class:aktiv={filter.modus === 'suche'} onclick={() => (filter.modus = 'suche')}>🔍 {tr('Suchen')}</button>
         <button class:aktiv={filter.modus === 'kuehlschrank'} onclick={() => (filter.modus = 'kuehlschrank')}>🧊 {tr('Kühlschrank')}</button>
       </div>
       <div class="umschalter" role="group" aria-label={tr('Darstellung')}>
@@ -196,9 +192,7 @@
     </div>
 
     {#if filter.modus === 'suche'}
-      {#if !discover || sucheOffen || filter.suche}
-        <input type="text" placeholder={tr('Rezepte oder Zutaten suchen …')} bind:value={filter.suche} aria-label={tr('Suche')} />
-      {/if}
+      <input type="text" placeholder={tr('Rezepte oder Zutaten suchen …')} bind:value={filter.suche} aria-label={tr('Suche')} />
     {:else}
       <p class="hinweis">{tr('Was hast du da? Ich suche Rezepte, in denen das vorkommt.')}</p>
       <form
@@ -242,7 +236,7 @@
     {/if}
 
     <div class="chips" role="group" aria-label={tr('Filter')}>
-      {#if filter.modus === 'suche' && !discover}
+      {#if filter.modus === 'suche'}
         <label class="sortierung tag">
           <span aria-hidden="true">↕</span>
           <select value={sortierung} onchange={(e) => sortierungWechseln(e.currentTarget.value as Sortierung)} aria-label={tr('Sortierung')}>
@@ -296,9 +290,7 @@
   {/if}
 
   {#if eintraege.length}
-    {#if darstellung === 'discover'}
-      <div class="discover-feed"><RezeptDiscover {eintraege} /></div>
-    {:else if darstellung === 'details'}
+    {#if darstellung === 'details'}
       <RezeptDetails {eintraege} />
     {:else}
       <RezeptKacheln {eintraege} />
@@ -406,32 +398,6 @@
     .werkzeuge .umschalter button {
       padding: 0.4em 0.6em;
       font-size: 0.9rem;
-    }
-  }
-  /* Discover: Filter oben, der Feed füllt den Rest des Bildschirms */
-  .discover {
-    height: calc(100dvh - 56px - env(safe-area-inset-top));
-    display: flex;
-    flex-direction: column;
-  }
-  .discover .filter {
-    padding: 0.6rem 0;
-    gap: 0.5rem;
-  }
-  .discover-feed {
-    flex: 1;
-    min-height: 0;
-    margin: 0 -16px;
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-  @media (max-width: 700px) {
-    .discover-feed :global(.feed) {
-      border-radius: 0;
-    }
-  }
-  @media (min-width: 701px) {
-    .discover-feed {
-      margin: 0 0 1rem;
     }
   }
   .chip-kuehl {

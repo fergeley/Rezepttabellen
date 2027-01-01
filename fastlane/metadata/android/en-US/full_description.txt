@@ -14,7 +14,7 @@ READ AND COOK
 • Share a recipe or its ingredients as text
 
 FIND RECIPES
-• Tiles, details or swipeable Discover view
+• Tile or detail view
 • Search titles, tags and ingredients; filter by diet and time
 • Fridge mode: enter what you have and find recipes that use it
 • Favourites, sorting and a cooking log with ratings
