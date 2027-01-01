@@ -1,0 +1,4 @@
+• Reads recipe files written in English (title, ingredients, tbsp …) as well as German ones
+• English interface, cups, tablespoons, ounces and pounds
+• "Setup" rows above the table for steps without ingredients
+Update every phone before you convert your collection to English files.

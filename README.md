@@ -193,6 +193,25 @@ schritte:
 variante: { gruppe: Apfelkuchen, name: Mit Streuseln, nr: 2 }   # optional; add `art: kollektion` for a collection
 ```
 
+**English recipe files.** The same format also works with English names, and the app keeps whichever a
+file uses. Put the recipes in `recipes/<name>/` with `recipe.yaml` and `notes.md`:
+
+```yaml
+title: Banana Nut Bread
+servings: 10
+setup: [ Preheat oven to 350°F ]
+ingredients:
+  - { id: butter, amount: 6, unit: tbsp, name: butter, note: 90 mL }
+steps:
+  - { id: s1, text: melt, uses: [ butter ] }
+```
+
+Units: `g kg ml l oz lb tbsp tsp cup pinch piece clove bunch can pack tub slice` and `to taste`. To convert an
+existing collection, stop the server and run `DATA_DIR=/srv/rezepte npx tsx server/src/to-english.ts`. It
+changes only names and units; comments and extra keys stay. Every recipe is read back and compared first, and
+the originals stay in `rezepte-backup-<date>/`. If you use the Android app, update it to 1.11 on every phone
+before converting: older versions show English recipes as broken.
+
 Every ingredient and every step is "taken" (`nimmt`) exactly once; the table is built from that.
 Each step is placed as far left as it can go and spans down over everything that feeds into it.
 The numbers are only a suggestion (column by column, top to bottom) — the table itself prescribes

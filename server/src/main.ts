@@ -151,7 +151,7 @@ app.get<{ Params: { id: string } }>('/api/rezepte/:id/pdf', async (req, reply) =
 
 app.get('/api/export.zip', async (_req, reply) => {
   const zip = archiver('zip', { zlib: { level: 6 } });
-  zip.directory(store.rezepteDir, 'rezepte');
+  zip.directory(store.rezepteDir, path.basename(store.rezepteDir));
   zip.append(JSON.stringify(vorrat.liste(), null, 1), { name: 'vorrat.json' });
   zip.append(JSON.stringify(sammlungen.alles(), null, 1), { name: 'persoenlich.json' });
   void zip.finalize();

@@ -10,7 +10,9 @@ cd "$(dirname "$0")/.."
 ops_brauche BACKUP_DIR
 REZEPTE_DIR="${REZEPTE_DIR:-$HOME/Rezepte}"
 
-if [ ! -d "$REZEPTE_DIR/rezepte" ]; then
+ordner=rezepte
+[ -d "$REZEPTE_DIR/rezepte" ] || ordner=recipes
+if [ ! -d "$REZEPTE_DIR/$ordner" ]; then
   echo "Kein Rezepte-Ordner unter $REZEPTE_DIR – Abbruch." >&2
   exit 1
 fi
@@ -22,4 +24,4 @@ fi
 
 mkdir -p "$BACKUP_DIR"
 rsync -a --delete --exclude '*.sqlite*' --exclude '.cache/' "$REZEPTE_DIR/" "$BACKUP_DIR/"
-echo "Backup nach $BACKUP_DIR: $(ls "$BACKUP_DIR/rezepte" | wc -l) Rezepte."
+echo "Backup nach $BACKUP_DIR: $(ls "$BACKUP_DIR/$ordner" | wc -l) Rezepte."
