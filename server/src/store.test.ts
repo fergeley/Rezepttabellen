@@ -83,3 +83,41 @@ describe('RezeptStore', () => {
     expect(tomb?.geloescht).toBe(true);
   });
 });
+
+describe('English collection (recipes/)', () => {
+  const offen: RezeptStore[] = [];
+  const neu = () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'mrt-en-'));
+    fs.mkdirSync(path.join(d, 'recipes/soup'), { recursive: true });
+    fs.writeFileSync(path.join(d, 'recipes/soup/recipe.yaml'), 'title: Soup\ningredients:\n  - { id: a, amount: 1, unit: cup, name: water }\nsteps:\n  - { id: s1, text: boil, uses: [ a ] }\n');
+    fs.writeFileSync(path.join(d, 'recipes/soup/notes.md'), 'Stir.\n');
+    const s = new RezeptStore(d);
+    offen.push(s);
+    s.abgleichen();
+    return { d, s };
+  };
+  afterEach(() => {
+    for (const s of offen.splice(0)) {
+      s.schliessen();
+      fs.rmSync(s.dataDir, { recursive: true, force: true });
+    }
+  });
+  it('reads, edits and adds recipes in English', () => {
+    const { d, s } = neu();
+    const [info] = s.liste();
+    expect(info).toMatchObject({ titel: 'Soup', slug: 'soup' });
+    const det = s.detail(info.id);
+    expect(det).toMatchObject({ notizen: 'Stir.\n', medien: [], rezept: { zutaten: [{ einheit: 'Tasse' }] } });
+    s.speichern(info.id, { rezept: det.rezept!, notizen: 'Stir well.', basisRev: det.rev });
+    expect(fs.readdirSync(path.join(d, 'recipes/soup')).sort()).toEqual(['notes.md', 'recipe.yaml']);
+    expect(fs.readFileSync(path.join(d, 'recipes/soup/recipe.yaml'), 'utf8')).toContain('unit: cup');
+    s.speichern('n1', { rezept: rezept('n1', 'Stew', []), notizen: '', basisRev: null });
+    expect(fs.readFileSync(path.join(d, 'recipes/stew/recipe.yaml'), 'utf8')).toMatch(/^title: Stew$/m);
+    expect(fs.existsSync(path.join(d, 'rezepte'))).toBe(false);
+  });
+  it('refuses two collections side by side', () => {
+    const { d } = neu();
+    fs.mkdirSync(path.join(d, 'rezepte/alt'), { recursive: true });
+    expect(() => new RezeptStore(d)).toThrow(/both/);
+  });
+});

@@ -1,5 +1,6 @@
 import { parse, Document, isMap, isSeq, YAMLMap } from 'yaml';
 import { pruefeRezept, type Rezept, type PruefErgebnis } from './schema.ts';
+import { fileLanguage, toEnglishFile, toGermanModel, translateErrorPath, type FileLanguage } from './english-file.ts';
 
 export function leseRezeptYaml(text: string): PruefErgebnis {
   let daten: unknown;
@@ -8,15 +9,22 @@ export function leseRezeptYaml(text: string): PruefErgebnis {
   } catch (e) {
     return { ok: false, fehler: [`YAML-Syntaxfehler: ${(e as Error).message}`] };
   }
-  return pruefeRezept(daten);
+  const englisch = fileLanguage(daten) === 'en';
+  try {
+    daten = toGermanModel(daten);
+  } catch (e) {
+    return { ok: false, fehler: [(e as Error).message] };
+  }
+  const res = pruefeRezept(daten);
+  return res.ok || !englisch ? res : { ok: false, fehler: res.fehler.map(translateErrorPath) };
 }
 
 const SCHLUESSEL_REIHENFOLGE = [
   'id', 'titel', 'untertitel', 'variante', 'portionen', 'zeit', 'tags', 'bilder', 'quelle', 'video', 'vorbereitung', 'zutaten', 'schritte', 'erstellt', 'geaendert',
 ];
 
-/** Schreibt ein Rezept als gut lesbares YAML (Zutaten einzeilig, Schritte als Block). */
-export function rezeptZuYaml(r: Rezept): string {
+/** Schreibt ein Rezept als gut lesbares YAML (Zutaten einzeilig, Schritte als Block), mit deutschen oder englischen Schlüsseln. */
+export function rezeptZuYaml(r: Rezept, art: FileLanguage = 'de'): string {
   const sortiert: Record<string, unknown> = {};
   for (const k of SCHLUESSEL_REIHENFOLGE) {
     const v = (r as Record<string, unknown>)[k];
@@ -24,17 +32,18 @@ export function rezeptZuYaml(r: Rezept): string {
     if (Array.isArray(v) && v.length === 0 && k !== 'bilder') continue;
     sortiert[k] = v;
   }
-  const doc = new Document(sortiert);
+  const en = art === 'en';
+  const doc = new Document(en ? toEnglishFile(sortiert) : sortiert);
   const wurzel = doc.contents as YAMLMap;
-  for (const k of ['variante', 'zeit', 'tags', 'bilder']) {
+  for (const k of en ? ['variant', 'time', 'tags', 'images'] : ['variante', 'zeit', 'tags', 'bilder']) {
     const n = wurzel.get(k, true);
     if (isMap(n) || isSeq(n)) n.flow = true;
   }
-  const zutaten = wurzel.get('zutaten', true);
+  const zutaten = wurzel.get(en ? 'ingredients' : 'zutaten', true);
   if (isSeq(zutaten)) for (const item of zutaten.items) if (isMap(item)) item.flow = true;
-  const schritte = wurzel.get('schritte', true);
+  const schritte = wurzel.get(en ? 'steps' : 'schritte', true);
   if (isSeq(schritte)) for (const item of schritte.items) if (isMap(item)) {
-    const nimmt = item.get('nimmt', true);
+    const nimmt = item.get(en ? 'uses' : 'nimmt', true);
     if (isSeq(nimmt)) nimmt.flow = true;
   }
   return doc.toString({ lineWidth: 0 });

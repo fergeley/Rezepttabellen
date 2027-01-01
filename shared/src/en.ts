@@ -363,4 +363,11 @@ export const EN: Record<string, string> = {
   "Vorab (eine Zeile je Punkt)": "Setup (one per line)",
   "z. B. Ofen auf 180 °C vorheizen": "e.g. Preheat oven to 350°F",
   "Nur-Lese-Ansicht": "This page is read-only",
+  "keine Rezeptdatei (rezept.yaml oder recipe.yaml)": "no recipe file (recipe.yaml or rezept.yaml)",
+  "Bild fehlt: {0}": "missing photo: {0}",
+  "unbenutzte Zutaten: {0}": "unused ingredients: {0}",
+  "kein Ernährungs-Tag (Vegan, Vegetarisch, Pescetarisch oder Fleisch)": "no diet tag (Vegan, Vegetarian, Pescatarian or Meat)",
+  "{0} Zutaten, {1} Schritte, {2} Spalten": "{0} ingredients, {1} steps, {2} columns",
+  "Übersprungen": "Skipped",
+  "Größer als 16 MB: für ein Claude-Artefakt zu groß.": "Larger than 16 MB: too big for a Claude artifact.",
 };

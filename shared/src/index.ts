@@ -13,3 +13,4 @@ export * from './zeiten.ts';
 export * from './zutat-zeile.ts';
 export * from './varianten.ts';
 export * from './sprache.ts';
+export * from './english-file.ts';

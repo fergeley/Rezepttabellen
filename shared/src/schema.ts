@@ -72,7 +72,7 @@ export type Rezept = z.infer<typeof RezeptSchema>;
 
 /** Dateiname für Medien im Rezeptordner – keine Pfade, keine versteckten Dateien. */
 export function istGueltigerMedienname(name: string): boolean {
-  return /^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$/.test(name) && !name.includes('..') && name !== 'rezept.yaml' && name !== 'notizen.md';
+  return /^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$/.test(name) && !name.includes('..') && !['rezept.yaml', 'notizen.md', 'recipe.yaml', 'notes.md'].includes(name);
 }
 
 export function medienDesRezepts(r: Rezept): string[] {

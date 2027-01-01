@@ -6,7 +6,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { istSprache, setzeSprache, tr } from '@mrt/shared';
 import { RezeptStore } from './store.ts';
+
+if (istSprache(process.env.SPRACHE)) setzeSprache(process.env.SPRACHE);
 
 const hier = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.resolve(process.env.DATA_DIR ?? path.join(hier, '../../data'));
@@ -18,7 +21,7 @@ const store = new RezeptStore(DATA_DIR);
 store.abgleichen();
 // Gültig ist, was sich jetzt lesen lässt; Kaputtes melden statt still weglassen
 const alle = store.liste().map((info) => ({ info, detail: store.detail(info.id) }));
-for (const { info, detail } of alle) if (!detail.rezept) console.warn(`⚠ Übersprungen: ${info.id}${info.fehler ? ` (${info.fehler})` : ''}`);
+for (const { info, detail } of alle) if (!detail.rezept) console.warn(`⚠ ${tr('Übersprungen')}: ${info.id}${info.fehler ? ` (${info.fehler})` : ''}`);
 const gut = alle.filter((a) => a.detail.rezept);
 const infos = gut.map((a) => a.info);
 const rezepte = gut.map((a) => a.detail);
@@ -61,5 +64,5 @@ const html = `<!doctype html>
 </html>
 `;
 fs.writeFileSync(ziel, html);
-console.log(`${rezepte.length} Rezepte, ${(Buffer.byteLength(html) / 1e6).toFixed(1)} MB → ${ziel}`);
-if (Buffer.byteLength(html) > 16e6) console.warn('⚠ Größer als 16 MB: für ein Claude-Artefakt zu groß.');
+console.log(`${tr('{0} Rezepte', rezepte.length)}, ${(Buffer.byteLength(html) / 1e6).toFixed(1)} MB → ${ziel}`);
+if (Buffer.byteLength(html) > 16e6) console.warn('⚠ ' + tr('Größer als 16 MB: für ein Claude-Artefakt zu groß.'));
