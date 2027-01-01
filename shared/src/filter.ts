@@ -1,4 +1,5 @@
 import { woerter } from './vorrat.ts';
+import { sprache } from './sprache.ts';
 
 // ---------- Ernährungsform ----------
 
@@ -6,8 +7,8 @@ import { woerter } from './vorrat.ts';
 export const ERNAEHRUNG = ['Vegan', 'Vegetarisch', 'Pescetarisch', 'Fleisch'] as const;
 export type Ernaehrung = (typeof ERNAEHRUNG)[number];
 
-const FLEISCH_TAGS = ['fleisch', 'haehnchen', 'huhn', 'gefluegel', 'pute', 'hackfleisch', 'schwein', 'rind', 'wurst', 'lamm', 'speck', 'wild'];
-const FISCH_TAGS = ['pescetarisch', 'fisch', 'meeresfruechte', 'garnelen', 'lachs'];
+const FLEISCH_TAGS = ['fleisch', 'haehnchen', 'huhn', 'gefluegel', 'pute', 'hackfleisch', 'schwein', 'rind', 'wurst', 'lamm', 'speck', 'wild', 'meat', 'chicken', 'poultry', 'turkey', 'beef', 'pork', 'sausage', 'lamb', 'bacon'];
+const FISCH_TAGS = ['pescetarisch', 'fisch', 'meeresfruechte', 'garnelen', 'lachs', 'pescatarian', 'fish', 'seafood', 'shrimp', 'salmon', 'tuna'];
 
 function falte(text: string): string {
   return text.trim().toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
@@ -19,12 +20,12 @@ export function ernaehrungVon(tags: string[]): Ernaehrung | undefined {
   if (FLEISCH_TAGS.some((x) => t.has(x))) return 'Fleisch';
   if (FISCH_TAGS.some((x) => t.has(x))) return 'Pescetarisch';
   if (t.has('vegan')) return 'Vegan';
-  if (t.has('vegetarisch')) return 'Vegetarisch';
+  if (t.has('vegetarisch') || t.has('vegetarian')) return 'Vegetarisch';
   return undefined;
 }
 
 export function istErnaehrungsTag(tag: string): boolean {
-  return (ERNAEHRUNG as readonly string[]).some((e) => falte(e) === falte(tag));
+  return ['vegan', 'vegetarisch', 'vegetarian', 'pescetarisch', 'pescatarian', 'fleisch', 'meat'].includes(falte(tag));
 }
 
 /** Passt ein Rezept zum gewählten Filter? Ohne Filter passt alles. */
@@ -50,6 +51,18 @@ const SYNONYME: string[][] = [
   ['sahne', 'schlagsahne', 'rahm'],
   ['ei', 'eier'],
   ['zucchini', 'zucchino'],
+];
+const SYNONYME_EN: string[][] = [
+  ['scallion', 'green onion', 'spring onion'],
+  ['cilantro', 'coriander'],
+  ['eggplant', 'aubergine'],
+  ['zucchini', 'courgette'],
+  ['ground beef', 'minced beef', 'beef mince'],
+  ['shrimp', 'prawn'],
+  ['bell pepper', 'capsicum'],
+  ['arugula', 'rocket'],
+  ['chickpea', 'garbanzo bean'],
+  ['cream', 'heavy cream', 'double cream'],
 ];
 
 /** Wortteile hinter dem Begriff, die dasselbe Lebensmittel meinen („Paprikaschote“, „Hähnchenbrustfilet“). */
@@ -90,7 +103,7 @@ function wortPasst(zutatWort: string, b: string): boolean {
 function begriffPasst(zutatName: string, begriff: string): boolean {
   const zw = zutatWoerter(zutatName);
   if (!zw.length) return false;
-  const gruppe = SYNONYME.find((g) => g.some((s) => woerter(s).join(' ') === woerter(begriff).join(' ')));
+  const gruppe = (sprache() === 'en' ? SYNONYME_EN : SYNONYME).find((g) => g.some((s) => woerter(s).join(' ') === woerter(begriff).join(' ')));
   const varianten = gruppe ?? [begriff];
   return varianten.some((v) => {
     const bw = woerter(v);

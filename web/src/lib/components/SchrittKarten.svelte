@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { berechneLayout, formatMenge, skaliereMenge, type Rezept, type Zutat } from '@mrt/shared';
+  import { tr } from '@mrt/shared';
+  import { berechneLayout, formatMenge, skaliereHinweis, skaliereMenge, type Rezept, type Zutat } from '@mrt/shared';
   import { vorratMarkierung, VORRAT_ICON } from '../vorrat.svelte.ts';
   import SchrittText from './SchrittText.svelte';
 
@@ -14,7 +15,7 @@
     onhaken,
     timerTitel,
   }: {
-    rezept: Pick<Rezept, 'zutaten' | 'schritte'>;
+    rezept: Pick<Rezept, 'zutaten' | 'schritte' | 'vorbereitung'>;
     einkauf?: boolean;
     faktor?: number;
     /** Kochmodus: erledigte Schritte (ohne = kein Abhaken) */
@@ -49,17 +50,20 @@
   {@const m = vorratMarkierung(z, einkauf, true)}
   <li class={einkauf && m ? `e-${m}` : ''}>
     {#if kannUmrechnen(z)}
-      <button class="m" class:skaliert={faktor !== 1} onclick={() => onmenge?.(z)} title="Auf diese Zutat umrechnen">{menge(z)}</button>
+      <button class="m" class:skaliert={faktor !== 1} onclick={() => onmenge?.(z)} title={tr('Auf diese Zutat umrechnen')}>{menge(z)}</button>
     {:else}
       <span class="m" class:skaliert={faktor !== 1}>{menge(z)}</span>
     {/if}
-    <button class="name" onclick={() => onzutat?.(z)} disabled={!onzutat} title="Vorrat bearbeiten">
-      {#if m}<span class="icon status-{m}">{VORRAT_ICON[m]}</span>{/if}{z.name}{#if z.hinweis}{' '}<span class="h">({z.hinweis})</span>{/if}
+    <button class="name" onclick={() => onzutat?.(z)} disabled={!onzutat} title={tr('Vorrat bearbeiten')}>
+      {#if m}<span class="icon status-{m}">{VORRAT_ICON[m]}</span>{/if}{z.name}{#if z.hinweis}{' '}<span class="h">({skaliereHinweis(z.hinweis, z.einheit, faktor)})</span>{/if}
     </button>
   </li>
 {/snippet}
 
 <ol class="karten">
+  {#if rezept.vorbereitung?.length}
+    <li class="karte vorab"><strong>{tr('Vorab')}</strong><ul>{#each rezept.vorbereitung as v, i (i)}<li>{v}</li>{/each}</ul></li>
+  {/if}
   {#each karten.karten as k (k.schritt.id)}
     {@const fertig = abgehakt?.has(k.schritt.id) ?? false}
     <li class="karte" class:fertig>
@@ -70,12 +74,12 @@
       {/if}
       <div class="schritt">
         {#if abgehakt}
-          <button class="nr haken" onclick={() => onhaken?.(k.schritt.id)} aria-pressed={fertig} aria-label="Schritt {k.nr} erledigt">{fertig ? '✓' : k.nr}</button>
+          <button class="nr haken" onclick={() => onhaken?.(k.schritt.id)} aria-pressed={fertig} aria-label={tr('Schritt {0} erledigt', k.nr)}>{fertig ? '✓' : k.nr}</button>
         {:else}
           <span class="nr">{k.nr}</span>
         {/if}
         <p>
-          {#if k.aus.length}<span class="aus">mit {k.aus.length === 1 ? 'Schritt' : 'Schritten'} {k.aus.join(', ')}:</span>{' '}{/if}{#if timerTitel}<SchrittText text={k.schritt.text} titel="{timerTitel} · Schritt {k.nr}" />{:else}{k.schritt.text}{/if}
+          {#if k.aus.length}<span class="aus">{tr(k.aus.length === 1 ? 'mit Schritt {0}:' : 'mit Schritten {0}:', k.aus.join(', '))}</span>{' '}{/if}{#if timerTitel}<SchrittText text={k.schritt.text} titel={`${timerTitel} · ${tr('Schritt {0}', k.nr)}`} />{:else}{k.schritt.text}{/if}
         </p>
       </div>
     </li>
@@ -103,6 +107,14 @@
     border-radius: 12px;
     overflow: hidden;
     transition: opacity 0.2s;
+  }
+  .vorab {
+    padding: 0.7rem 1rem;
+    background: color-mix(in srgb, var(--akzent) 9%, var(--flaeche));
+  }
+  .vorab ul {
+    margin: 0.3rem 0 0;
+    padding-left: 1.2rem;
   }
   .karte.fertig {
     opacity: 0.45;

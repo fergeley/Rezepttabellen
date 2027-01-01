@@ -1,17 +1,18 @@
 <script lang="ts">
+  import { tr } from '@mrt/shared';
   import { formatRestzeit } from '@mrt/shared';
   import { timer, timerStoppen, timerVerlaengern } from '../timer.svelte.ts';
 </script>
 
 {#if timer.liste.length}
-  <div class="leiste nicht-drucken" role="region" aria-label="Timer">
+  <div class="leiste nicht-drucken" role="region" aria-label={tr('Timer')}>
     {#each timer.liste as t (t.id)}
       {@const rest = (t.ende - timer.jetzt) / 1000}
       <div class="timer" class:fertig={rest <= 0}>
-        <span class="zeit">{rest <= 0 ? 'Fertig!' : formatRestzeit(rest)}</span>
+        <span class="zeit">{rest <= 0 ? tr('Fertig!') : formatRestzeit(rest)}</span>
         <span class="titel">{t.titel}</span>
-        <button onclick={() => timerVerlaengern(t.id)} aria-label="Eine Minute mehr">+1</button>
-        <button onclick={() => timerStoppen(t.id)} aria-label="Timer beenden">✕</button>
+        <button onclick={() => timerVerlaengern(t.id)} aria-label={tr('Eine Minute mehr')}>+1</button>
+        <button onclick={() => timerStoppen(t.id)} aria-label={tr('Timer beenden')}>✕</button>
       </div>
     {/each}
   </div>

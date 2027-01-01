@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, tr } from '@mrt/shared';
   import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
   import type { FotoAuftrag } from '@mrt/shared';
   import { istApp } from '../lib/app.ts';
@@ -25,7 +26,7 @@
       offenFehler = '';
     } catch {
       offen = null;
-      offenFehler = 'Server gerade nicht erreichbar.';
+      offenFehler = tr('Server gerade nicht erreichbar.');
     }
   }
 
@@ -43,7 +44,7 @@
       const foto = await Camera.getPhoto({ source: CameraSource.Camera, resultType: CameraResultType.Uri, quality: 85, width: MAX_PX });
       if (foto.webPath) hinzu(await (await fetch(foto.webPath)).blob());
     } catch (e) {
-      if (!abgebrochen(e)) meldung = { art: 'fehler', text: `Kamera: ${(e as Error).message}` };
+      if (!abgebrochen(e)) meldung = { art: 'fehler', text: `${tr('Kamera')}: ${(e as Error).message}` };
     }
   }
 
@@ -53,7 +54,7 @@
       const { photos } = await Camera.pickImages({ quality: 85, width: MAX_PX, limit: 0 });
       for (const p of photos) hinzu(await (await fetch(p.webPath)).blob());
     } catch (e) {
-      if (!abgebrochen(e)) meldung = { art: 'fehler', text: `Galerie: ${(e as Error).message}` };
+      if (!abgebrochen(e)) meldung = { art: 'fehler', text: `${tr('Galerie')}: ${(e as Error).message}` };
     }
   }
 
@@ -82,11 +83,11 @@
       notiz = '';
       meldung =
         erg === 'gesendet'
-          ? { art: 'ok', text: '✓ Auf dem Server abgelegt.' }
-          : { art: 'warn', text: 'Server nicht erreichbar: Die Fotos bleiben auf dem Handy und werden hochgeladen, sobald du wieder im Heimnetz bist.' };
+          ? { art: 'ok', text: tr('✓ Auf dem Server abgelegt.') }
+          : { art: 'warn', text: tr('Server nicht erreichbar: Die Fotos bleiben auf dem Handy und werden hochgeladen, sobald du wieder im Heimnetz bist.') };
       void offeneLaden();
     } catch (e) {
-      meldung = { art: 'fehler', text: `Nicht gespeichert: ${(e as Error).message}` };
+      meldung = { art: 'fehler', text: `${tr('Nicht gespeichert')}: ${(e as Error).message}` };
     } finally {
       sendet = false;
     }
@@ -94,7 +95,7 @@
 
   async function jetztHochladen() {
     const n = await hochladen();
-    meldung = n ? { art: 'ok', text: `✓ ${n} Auftrag/Aufträge hochgeladen.` } : { art: 'warn', text: warteschlange.letzterFehler || 'Nichts hochgeladen.' };
+    meldung = n ? { art: 'ok', text: tr('✓ {0} Auftrag/Aufträge hochgeladen.', n) } : { art: 'warn', text: warteschlange.letzterFehler || tr('Nichts hochgeladen.') };
     void offeneLaden();
   }
 
@@ -103,27 +104,27 @@
       await alsErledigt(a);
       offen = offen?.filter((x) => x.ordner !== a.ordner) ?? null;
     } catch (e) {
-      meldung = { art: 'fehler', text: `Konnte nicht als erledigt markieren: ${(e as Error).message}` };
+      meldung = { art: 'fehler', text: `${tr('Konnte nicht als erledigt markieren')}: ${(e as Error).message}` };
     }
   }
 
   function datum(iso: string) {
-    return new Date(iso).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' });
+    return new Date(iso).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' });
   }
 </script>
 
 <div class="seite-rand inhalt">
-  <h1>Rezept abfotografieren</h1>
-  <p class="leise">Fotografiere ein Rezept aus Buch, Zeitschrift oder Zettel. Wenn es über mehrere Seiten geht, mach mehrere Fotos. Die Bilder landen im Foto-Eingang auf dem Server und werden später zu Rezepten verarbeitet.</p>
+  <h1>{tr('Rezept abfotografieren')}</h1>
+  <p class="leise">{tr('Fotografiere ein Rezept aus Buch, Zeitschrift oder Zettel. Wenn es über mehrere Seiten geht, mach mehrere Fotos. Die Bilder landen im Foto-Eingang auf dem Server und werden später zu Rezepten verarbeitet.')}</p>
 
   <section class="karte">
     <div class="zeile">
       {#if istApp}
-        <button class="knopf primaer" onclick={kamera}>📷 Foto aufnehmen</button>
-        <button class="knopf" onclick={galerie}>🖼 Aus Galerie</button>
+        <button class="knopf primaer" onclick={kamera}>📷 {tr('Foto aufnehmen')}</button>
+        <button class="knopf" onclick={galerie}>🖼 {tr('Aus Galerie')}</button>
       {:else}
-        <label class="knopf primaer">📷 Foto aufnehmen<input type="file" accept="image/*" capture="environment" onchange={dateienGewaehlt} hidden /></label>
-        <label class="knopf">🖼 Bilder wählen<input type="file" accept="image/*" multiple onchange={dateienGewaehlt} hidden /></label>
+        <label class="knopf primaer">📷 {tr('Foto aufnehmen')}<input type="file" accept="image/*" capture="environment" onchange={dateienGewaehlt} hidden /></label>
+        <label class="knopf">🖼 {tr('Bilder wählen')}<input type="file" accept="image/*" multiple onchange={dateienGewaehlt} hidden /></label>
       {/if}
     </div>
 
@@ -131,18 +132,18 @@
       <div class="kacheln">
         {#each bilder as b, i (b.url)}
           <figure>
-            <button class="bild" onclick={() => (gross = b.url)} aria-label="Foto {i + 1} groß anzeigen"><img src={b.url} alt="Foto {i + 1}" /></button>
-            <button class="weg" onclick={() => entfernen(i)} aria-label="Foto {i + 1} entfernen">✕</button>
+            <button class="bild" onclick={() => (gross = b.url)} aria-label={tr('Foto {0} groß anzeigen', i + 1)}><img src={b.url} alt={tr('Bild {0}', i + 1)} /></button>
+            <button class="weg" onclick={() => entfernen(i)} aria-label={tr('Foto {0} entfernen', i + 1)}>✕</button>
             <figcaption>{i + 1}</figcaption>
           </figure>
         {/each}
       </div>
-      <label>Notiz (optional) <textarea bind:value={notiz} rows="2" placeholder="z. B. „von Oma“, „halbe Menge Zucker“, Buchtitel …"></textarea></label>
+      <label>{tr('Notiz (optional)')} <textarea bind:value={notiz} rows="2" placeholder={tr('z. B. „von Oma“, „halbe Menge Zucker“, Buchtitel …')}></textarea></label>
       <div class="zeile">
-        <button class="knopf primaer" onclick={senden} disabled={sendet}>{sendet ? 'Speichere …' : `⇪ ${bilder.length} Foto${bilder.length > 1 ? 's' : ''} senden`}</button>
+        <button class="knopf primaer" onclick={senden} disabled={sendet}>{sendet ? tr('Speichere …') : `⇪ ${tr(bilder.length > 1 ? '{0} Fotos senden' : '{0} Foto senden', bilder.length)}`}</button>
       </div>
     {:else}
-      <p class="leise">Noch keine Fotos.</p>
+      <p class="leise">{tr('Noch keine Fotos.')}</p>
     {/if}
 
     {#if meldung}<p class={meldung.art === 'fehler' ? 'fehlerbox' : meldung.art}>{meldung.text}</p>{/if}
@@ -150,23 +151,23 @@
 
   {#if istApp && warteschlange.wartend}
     <section class="karte">
-      <p><strong>{warteschlange.wartend}</strong> Auftrag/Aufträge warten auf dem Handy auf den Server.</p>
-      <div class="zeile"><button class="knopf" onclick={jetztHochladen} disabled={warteschlange.laeuft}>{warteschlange.laeuft ? 'Lade hoch …' : '⇪ Jetzt hochladen'}</button></div>
+      <p><strong>{warteschlange.wartend}</strong> {tr('Auftrag/Aufträge warten auf dem Handy auf den Server.')}</p>
+      <div class="zeile"><button class="knopf" onclick={jetztHochladen} disabled={warteschlange.laeuft}>{warteschlange.laeuft ? tr('Lade hoch …') : `⇪ ${tr('Jetzt hochladen')}`}</button></div>
     </section>
   {/if}
 
   <section class="karte">
-    <h2>Im Foto-Eingang auf dem Server</h2>
+    <h2>{tr('Im Foto-Eingang auf dem Server')}</h2>
     {#if offen === null}
-      <p class="leise">{offenFehler || 'Lade …'}</p>
+      <p class="leise">{offenFehler || tr('Lade …')}</p>
     {:else if !offen.length}
-      <p class="leise">Alles ausgewertet.</p>
+      <p class="leise">{tr('Alles ausgewertet.')}</p>
     {:else}
       {#each offen as a (a.ordner)}
         <div class="auftrag">
           <div class="kopf">
-            <span>{datum(a.erstellt)} · {a.bilder.length} Foto{a.bilder.length > 1 ? 's' : ''}{a.geraet ? ` · ${a.geraet}` : ''}</span>
-            <button class="knopf" onclick={() => erledigt(a)}>✓ erledigt</button>
+            <span>{datum(a.erstellt)} · {tr(a.bilder.length > 1 ? '{0} Fotos' : '{0} Foto', a.bilder.length)}{a.geraet ? ` · ${a.geraet}` : ''}</span>
+            <button class="knopf" onclick={() => erledigt(a)}>✓ {tr('erledigt')}</button>
           </div>
           {#if a.notiz}<p class="notiz">{a.notiz}</p>{/if}
           <div class="kacheln">
@@ -181,7 +182,7 @@
 </div>
 
 {#if gross}
-  <button class="gross" onclick={() => (gross = null)} aria-label="Schließen"><img src={gross} alt="" /></button>
+  <button class="gross" onclick={() => (gross = null)} aria-label={tr('Schließen')}><img src={gross} alt="" /></button>
 {/if}
 
 <style>

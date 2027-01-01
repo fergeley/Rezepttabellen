@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tr } from '@mrt/shared';
   import { istKollektion, variantenDerGruppe, type RezeptInfo } from '@mrt/shared';
   import { store } from '../app.ts';
   import { wechsleZu } from '../router.svelte.ts';
@@ -14,8 +15,8 @@
 </script>
 
 {#if varianten.length > 1}
-  <nav class="varianten nicht-drucken" aria-label="{kollektion ? 'Rezepte' : 'Varianten'} von {gruppe}">
-    <a class="kopf" href="#/varianten/{encodeURIComponent(gruppe)}">⧉ {gruppe} · {varianten.length} {kollektion ? 'Rezepte' : 'Varianten'}{#if !kollektion}{' '}<span class="vergleich">⇄ Vergleichen</span>{/if}</a>
+  <nav class="varianten nicht-drucken" aria-label={`${tr(kollektion ? 'Rezepte' : 'Varianten')}: ${gruppe}`}>
+    <a class="kopf" href="#/varianten/{encodeURIComponent(gruppe)}">⧉ {gruppe} · {varianten.length} {tr(kollektion ? 'Rezepte' : 'Varianten')}{#if !kollektion}{' '}<span class="vergleich">⇄ {tr('Vergleichen')}</span>{/if}</a>
     <div class="chips">
       {#each varianten as v (v.id)}
         <button class="chip" class:aktiv={v.id === id} aria-current={v.id === id ? 'page' : undefined} onclick={() => v.id !== id && wechsleZu(`/rezept/${encodeURIComponent(v.id)}`)}>{v.variante!.name}</button>

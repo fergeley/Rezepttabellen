@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tr } from '@mrt/shared';
   import { ernaehrungVon, formatDauer, gruppenText } from '@mrt/shared';
   import { ERNAEHRUNG_ICON, eintragHref, zutatenWort, type UebersichtEintrag } from '../uebersicht.ts';
   import { vorWann } from '../verlauf.ts';
@@ -12,9 +13,9 @@
     {@const form = ernaehrungVon(r.tags)}
     <li>
       <a class="karte" href={eintragHref(r, varianten)}>
-        <div class="bild"><Bild rezept={r} name={r.bild} breite={600} alt={r.titel} /></div>
+        {#if r.bild}<div class="bild"><Bild rezept={r} name={r.bild} breite={600} alt={r.titel} /></div>{/if}
         <div class="text">
-          <h2>{#if favorit}<span class="stern" aria-label="Favorit">★</span>{' '}{/if}{#if varianten && r.variante}{r.variante.gruppe}{:else}{r.titel}{/if}</h2>
+          <h2>{#if favorit}<span class="stern" aria-label={tr('Favorit')}>★</span>{' '}{/if}{#if varianten && r.variante}{r.variante.gruppe}{:else}{r.titel}{/if}</h2>
           {#if varianten && varianten > 1}<p class="unter varianten">{gruppenText(r, varianten)}</p>
           {:else if r.untertitel}<p class="unter">{r.untertitel}</p>{/if}
           {#if k}
@@ -24,16 +25,16 @@
             </p>
             {#if k.fehlend}
               <p class="kuehl">
-                {#if k.fehlend.length === 0}<span class="status-da">alles andere ist laut Vorrat da</span>
-                {:else}<span class="status-kaufen" title={k.fehlend.join(', ')}>🛒 noch {k.fehlend.length} {zutatenWort(k.fehlend.length)} kaufen</span>{/if}
+                {#if k.fehlend.length === 0}<span class="status-da">{tr('alles andere ist laut Vorrat da')}</span>
+                {:else}<span class="status-kaufen" title={k.fehlend.join(', ')}>🛒 {tr('noch {0} kaufen', `${k.fehlend.length} ${zutatenWort(k.fehlend.length)}`)}</span>{/if}
               </p>
             {/if}
           {/if}
           <p class="meta">
-            {#if form}<span>{ERNAEHRUNG_ICON[form]} {form}</span>{/if}
+            {#if form}<span>{ERNAEHRUNG_ICON[form]} {tr(form)}</span>{/if}
             {#if r.gesamtMin}<span>⏱ {formatDauer(r.gesamtMin)}</span>{/if}
             {#if zuletzt}<span>✓ {vorWann(zuletzt)}</span>{/if}
-            {#if r.fehler}<span class="warn">⚠ Fehler in rezept.yaml</span>{/if}
+            {#if r.fehler}<span class="warn">⚠ {tr('Fehler in rezept.yaml')}</span>{/if}
           </p>
         </div>
       </a>

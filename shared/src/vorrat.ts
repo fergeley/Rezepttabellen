@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { sprache } from './sprache.ts';
 
 export const VORRAT_STATUS = ['da', 'knapp', 'leer'] as const;
 export type VorratStatus = (typeof VORRAT_STATUS)[number];
@@ -33,6 +34,15 @@ const FUELLWOERTER = new Set(
   ],
 );
 
+const FUELLWOERTER_EN = new Set(
+  (
+    'fresh freshly large medium small big extra fine finely coarse coarsely ground grated chopped diced sliced minced peeled dried organic ripe ' +
+    'about approx some optional plus more for serving to taste of the a an and or at room temperature softened melted unsalted salted ' +
+    'all purpose kosher boneless skinless flat leaf leaves packed good quality'
+  ).split(' '),
+);
+const fuellwoerter = () => (sprache() === 'en' ? FUELLWOERTER_EN : FUELLWOERTER);
+
 function falten(text: string): string {
   return text
     .toLowerCase()
@@ -40,7 +50,17 @@ function falten(text: string): string {
     .normalize('NFKD').replace(/[̀-ͯ]/g, '');
 }
 
+/** Englische Mehrzahl → Einzahl („tomatoes“ → „tomato“, „berries“ → „berry“). */
+function stammEn(wort: string): string {
+  if (wort.length <= 3 || /(?:ss|us|is)$/.test(wort)) return wort;
+  if (wort.endsWith('ies') && wort.length > 4) return `${wort.slice(0, -3)}y`;
+  if (/(?:oes|shes|ches|xes|sses)$/.test(wort)) return wort.slice(0, -2);
+  if (/(?:leaves|loaves|halves)$/.test(wort)) return `${wort.slice(0, -3)}f`;
+  return wort.endsWith('s') ? wort.slice(0, -1) : wort;
+}
+
 function stamm(wort: string): string {
+  if (sprache() === 'en') return stammEn(wort);
   if (wort.length <= 4) return wort;
   for (const endung of ['en', 'n', 'e', 's']) if (wort.endsWith(endung) && wort.length - endung.length >= 4) return wort.slice(0, -endung.length);
   return wort;
@@ -49,7 +69,7 @@ function stamm(wort: string): string {
 export function woerter(name: string): string[] {
   return falten(name.replace(/\([^)]*\)/g, ' '))
     .split(/[^a-z0-9]+/)
-    .filter((w) => w && !FUELLWOERTER.has(w))
+    .filter((w) => w && !fuellwoerter().has(w))
     .map(stamm);
 }
 
@@ -62,11 +82,11 @@ export function normalisiere(name: string): string {
 export function vorschlagName(name: string): string {
   let basis = name.replace(/\([^)]*\)/g, ' ');
   // bei Alternativen („Basilikum oder Petersilie“, „Zimt, gemahlen“) nur den ersten Teil
-  const erster = basis.split(/\s+(?:oder|bzw\.?)\s+|\s*[,/]\s*/)[0];
+  const erster = basis.split(/\s+(?:oder|or|bzw\.?)\s+|\s*[,/]\s*/)[0];
   if (erster.trim() && !erster.trim().endsWith('-')) basis = erster;
   const roh = basis.split(/\s+/).filter((w) => {
     const f = falten(w).replace(/[^a-z0-9]/g, '');
-    return w && (f === 'oder' || f === 'und' || !FUELLWOERTER.has(f));
+    return w && (f === 'oder' || f === 'und' || !fuellwoerter().has(f));
   });
   const text = roh.join(' ').trim() || name.trim();
   return text.charAt(0).toUpperCase() + text.slice(1);
@@ -111,7 +131,23 @@ const KATEGORIE_REGELN: [string, RegExp][] = [
   ['Getränke', /\b(wein|wodka|bier|rum|saft)\b/],
 ];
 
+/** Reihenfolge zählt: „black pepper“ ist ein Gewürz, „bell pepper“ frisch; „coconut milk“ steht im Schrank. */
+const KATEGORIE_REGELN_EN: [string, RegExp][] = [
+  ['Vorratsschrank', /\b(peanut butter|almond butter|coconut milk|(?:chicken|beef|vegetable) (?:stock|broth)|(?:tomato) (?:paste|sauce|puree)|canned|cocoa butter|corn ?starch|cream of tartar|baking (?:soda|powder))/],
+  ['Öl & Essig', /\b(oil|vinegar)\b/],
+  ['Gewürze', /\b(salt|(?:black|white|ground|cayenne|szechuan) pepper|peppercorn|cinnamon|cumin|paprika|turmeric|chili (?:flake|powder)|red pepper flake|cayenne|oregano|allspice|nutmeg|bay lea|garam|curry powder|(?:fennel|coriander|mustard|sesame|caraway) seed|cloves? ground|cardamom|star anise|vanilla|(?:garlic|onion) powder|five.spice|seasoning|za.?atar|masala|harissa)/],
+  ['Tiefkühl', /\bfrozen\b/],
+  ['Kühlschrank', /\b(butter|buttermilk|cream|cheese|parmesan|pecorino|yogh?urt|milk|eggs?|feta|halloumi|mozzarella|cheddar|ricotta|mascarpone|paneer|tofu|chorizo|bacon|pancetta|ham|sausage|beef|chicken|pork|lamb|turkey|salmon|shrimp|prawn|cod|fish(?! sauce))\b/],
+  ['Vorratsschrank', /\b(noodle|linguin|rigaton|spaghett|pasta|rice|couscous|bulgur|quinoa|lentil|beans?|chickpea|flour|sugar|soy sauce|fish sauce|honey|syrup|chocolate|cocoa|oats?|nuts?|walnut|pecan|almond|cashew|peanut|tortilla|panko|breadcrumb|bread|yeast|jam|mustard|mayo|ketchup|caper|olives?|raisin|stock|broth|sriracha|miso|tahini|espresso|coffee)/],
+  ['Frisch', /\b(onion|shallot|scallion|garlic|ginger|parsley|basil|cilantro|coriander|mint|dill|chive|thyme|rosemary|sage|herb|lemon|lime|orange|tomato|cucumber|pepper|jalape|chil[ie]|lettuce|arugula|spinach|kale|broccoli|cauliflower|cabbage|zucchini|eggplant|potato|carrot|celery|fennel|asparagus|peas?|leek|mushroom|apple|banana|berry|berries|avocado|squash|pumpkin|corn|radish|beet)/],
+  ['Getränke', /\b(wine|vodka|beer|rum|juice|water)\b/],
+];
+
 export function rateKategorie(name: string): string {
+  if (sprache() === 'en') {
+    const en = falten(name.replace(/\([^)]*\)/g, ' '));
+    return KATEGORIE_REGELN_EN.find(([, re]) => re.test(en))?.[0] ?? 'Sonstiges';
+  }
   // ungestemmte Wörter, damit die Muster („parmesan“, „tomat…“) greifen
   const n = falten(name.replace(/\([^)]*\)/g, ' ')).split(/[^a-z0-9]+/).filter(Boolean).join(' ');
   for (const [kat, re] of KATEGORIE_REGELN) if (re.test(n)) return kat;

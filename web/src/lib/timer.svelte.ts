@@ -1,3 +1,4 @@
+import { tr } from '@mrt/shared';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { istApp } from './app.ts';
 
@@ -61,11 +62,11 @@ async function benachrichtigungPlanen(t: Timer) {
     try {
       if ((await LocalNotifications.checkPermissions()).display !== 'granted') await LocalNotifications.requestPermissions();
       if (!kanalAngelegt) {
-        await LocalNotifications.createChannel({ id: KANAL, name: 'Küchen-Timer', importance: 5, vibration: true, visibility: 1 });
+        await LocalNotifications.createChannel({ id: KANAL, name: tr('Küchen-Timer'), importance: 5, vibration: true, visibility: 1 });
         kanalAngelegt = true;
       }
       await LocalNotifications.schedule({
-        notifications: [{ id: t.id, title: '⏱ Timer fertig', body: t.titel, channelId: KANAL, schedule: { at: new Date(t.ende), allowWhileIdle: true } }],
+        notifications: [{ id: t.id, title: tr('⏱ Timer fertig'), body: t.titel, channelId: KANAL, schedule: { at: new Date(t.ende), allowWhileIdle: true } }],
       });
     } catch {
       /* ohne Erlaubnis klingelt es nur, solange die App offen ist */
@@ -134,7 +135,7 @@ function klingeln() {
   }
   if (!istApp && 'Notification' in window && Notification.permission === 'granted') {
     try {
-      new Notification('⏱ Timer fertig');
+      new Notification(tr('⏱ Timer fertig'));
     } catch {
       /* egal */
     }

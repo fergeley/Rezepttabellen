@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { einheitName, sprache, tr } from '@mrt/shared';
   import { EINHEITEN, ERNAEHRUNG, ernaehrungVon, neueId, pruefeRezept, slugify, type Rezept } from '@mrt/shared';
   import { store } from '../lib/app.ts';
   import { zurueck, zurueckZu } from '../lib/router.svelte.ts';
@@ -35,6 +36,7 @@
   let bilder = $state<BildForm[]>([]);
   let zutaten = $state<ZutatForm[]>([]);
   let schritte = $state<SchrittForm[]>([]);
+  let vorbereitung = $state('');
   let notizen = $state('');
   let notizenVorschau = $state(false);
   let speichernFehler = $state<string[]>([]);
@@ -60,13 +62,14 @@
     videoDatei = r.video?.datei ?? null;
     zutaten = r.zutaten.map((z) => ({
       id: z.id,
-      menge: z.menge != null ? String(z.menge).replace('.', ',') : '',
+      menge: z.menge != null ? String(z.menge).replace('.', sprache() === 'en' ? '.' : ',') : '',
       einheit: z.einheit ?? '',
       name: z.name,
       hinweis: z.hinweis ?? '',
       auto: false,
     }));
     schritte = r.schritte.map((s) => ({ id: s.id, text: s.text, nimmt: [...s.nimmt] }));
+    vorbereitung = (r.vorbereitung ?? []).join('\n');
     notizen = notizenText;
   }
 
@@ -74,7 +77,7 @@
     store
       .laden(id)
       .then((d) => {
-        if (!d.rezept) throw new Error('rezept.yaml ist fehlerhaft – bitte direkt in der Datei korrigieren: ' + (d.fehler ?? []).join('; '));
+        if (!d.rezept) throw new Error(tr('rezept.yaml ist fehlerhaft – bitte direkt in der Datei korrigieren: ') + (d.fehler ?? []).join('; '));
         const r = d.rezept;
         basisRev = d.rev;
         slug = d.slug;
@@ -142,6 +145,7 @@
       bilder: bilder.map((b) => b.name),
       quelle: quelleName.trim() || quelleUrl.trim() ? { name: quelleName.trim() || undefined, url: quelleUrl.trim() || undefined } : undefined,
       video: videoUrl.trim() || videoDatei ? { url: videoUrl.trim() || undefined, datei: videoDatei } : undefined,
+      vorbereitung: vorbereitung.trim() ? vorbereitung.split('\n').map((v) => v.trim()).filter(Boolean) : undefined,
       zutaten: zutaten.map((z) => ({
         id: z.id,
         menge: z.einheit === 'nach Geschmack' ? undefined : zahl(z.menge),
@@ -156,9 +160,8 @@
   const entwurf = $derived(bauen());
   const pruefung = $derived(pruefeRezept(JSON.parse(JSON.stringify(entwurf))));
   const hinweise = $derived([
-    ...(bilder.length === 0 ? ['Mindestens ein Bild ist Pflicht.'] : []),
     ...(pruefung.ok ? [] : pruefung.fehler),
-    ...zutaten.filter((z) => !schritte.some((s) => s.nimmt.includes(z.id))).map((z) => `Hinweis: „${z.name || z.id}“ wird in keinem Schritt verwendet.`),
+    ...zutaten.filter((z) => !schritte.some((s) => s.nimmt.includes(z.id))).map((z) => tr('Hinweis: „{0}“ wird in keinem Schritt verwendet.', z.name || z.id)),
   ]);
   const verwendetIn = $derived(new Map(schritte.flatMap((s) => s.nimmt.map((n) => [n, s.id] as const))));
 
@@ -222,16 +225,12 @@
   }
   const schrittName = (i: number) => {
     const t = schritte[i].text.trim();
-    return `Schritt ${i + 1}${t ? ': ' + (t.length > 24 ? t.slice(0, 24) + '…' : t) : ''}`;
+    return `${tr('Schritt {0}', i + 1)}${t ? ': ' + (t.length > 24 ? t.slice(0, 24) + '…' : t) : ''}`;
   };
 
   // ---------- Speichern ----------
   async function speichern() {
     speichernFehler = [];
-    if (bilder.length === 0) {
-      speichernFehler = ['Mindestens ein Bild ist Pflicht.'];
-      return;
-    }
     if (!pruefung.ok) {
       speichernFehler = pruefung.fehler;
       return;
@@ -255,12 +254,12 @@
   {#if ladeFehler}
     <div class="fehlerbox">{ladeFehler}</div>
   {:else if geladen}
-    <h1>{id ? 'Rezept bearbeiten' : 'Neues Rezept'}</h1>
-    {#if slug}<p class="leise">Ordner: <code>rezepte/{slug}/</code></p>{/if}
+    <h1>{id ? tr('Rezept bearbeiten') : tr('Neues Rezept')}</h1>
+    {#if slug}<p class="leise">{tr('Ordner')}: <code>rezepte/{slug}/</code></p>{/if}
 
     {#if !id}
       <section class="karte import">
-        <h2>🌐 Von einer Webseite übernehmen</h2>
+        <h2>🌐 {tr('Von einer Webseite übernehmen')}</h2>
         <form
           class="import-zeile"
           onsubmit={(e) => {
@@ -268,10 +267,10 @@
             void importStarten();
           }}
         >
-          <input type="text" inputmode="url" autocomplete="off" bind:value={importUrl} placeholder="https://www.chefkoch.de/rezepte/…" aria-label="Adresse des Rezepts" />
-          <button class="knopf primaer" type="submit" disabled={importLaeuft || !importUrl.trim()}>{importLaeuft ? 'Lädt …' : 'Übernehmen'}</button>
+          <input type="text" inputmode="url" autocomplete="off" bind:value={importUrl} placeholder={tr('https://www.chefkoch.de/rezepte/…')} aria-label={tr('Adresse des Rezepts')} />
+          <button class="knopf primaer" type="submit" disabled={importLaeuft || !importUrl.trim()}>{importLaeuft ? tr('Lädt …') : tr('Übernehmen')}</button>
         </form>
-        <p class="leise">Klappt bei fast allen Rezeptseiten. Tipp: In Chrome „Teilen“ → Rezepttabellen. Danach hier prüfen und speichern.</p>
+        <p class="leise">{tr('Klappt bei fast allen Rezeptseiten. Tipp: In Chrome „Teilen“ → Rezepttabellen. Danach hier prüfen und speichern.')}</p>
         {#if importFehler}<div class="fehlerbox">{importFehler}</div>{/if}
         {#if importHinweise.length}
           <ul class="import-hinweise">{#each importHinweise as h (h)}<li>{h}</li>{/each}</ul>
@@ -280,98 +279,99 @@
     {/if}
 
     <section class="karte">
-      <h2>Bilder <span class="pflicht">(mindestens eins)</span></h2>
+      <h2>{tr('Bilder')}</h2>
       <div class="bilder">
         {#each bilder as b, i (b.name)}
           <figure class:haupt={i === 0}>
-            {#if b.url}<img src={b.url} alt={b.name} />{:else}<div class="fehlt">fehlt:<br />{b.name}</div>{/if}
+            {#if b.url}<img src={b.url} alt={b.name} />{:else}<div class="fehlt">{tr('fehlt')}:<br />{b.name}</div>{/if}
             <figcaption>
-              {i === 0 ? 'Hauptbild' : b.name}
+              {i === 0 ? tr('Hauptbild') : b.name}
               <span>
-                <button type="button" onclick={() => bildVerschieben(i, -1)} aria-label="nach vorne">◀</button>
-                <button type="button" onclick={() => bildVerschieben(i, 1)} aria-label="nach hinten">▶</button>
-                <button type="button" onclick={() => bilder.splice(i, 1)} aria-label="entfernen">✕</button>
+                <button type="button" onclick={() => bildVerschieben(i, -1)} aria-label={tr('nach vorne')}>◀</button>
+                <button type="button" onclick={() => bildVerschieben(i, 1)} aria-label={tr('nach hinten')}>▶</button>
+                <button type="button" onclick={() => bilder.splice(i, 1)} aria-label={tr('entfernen')}>✕</button>
               </span>
             </figcaption>
           </figure>
         {/each}
         <label class="hinzu">
           <input type="file" accept="image/*" multiple onchange={bilderHinzufuegen} />
-          <span>＋ Bild hinzufügen</span>
+          <span>＋ {tr('Bild hinzufügen')}</span>
         </label>
       </div>
     </section>
 
     <section class="karte raster2">
-      <div class="breit"><label>Titel <input type="text" bind:value={titel} placeholder="z. B. Linguine mit karamellisierten Zwiebeln" /></label></div>
-      <div class="breit"><label>Untertitel <input type="text" bind:value={untertitel} /></label></div>
-      <label>Gruppe <input type="text" bind:value={variantenGruppe} placeholder="z. B. Apfelkuchen" /></label>
-      <label>Name in der Gruppe <input type="text" bind:value={variantenName} placeholder="z. B. mit Streuseln" disabled={!variantenGruppe.trim()} /></label>
-      <label>Art der Gruppe
+      <div class="breit"><label>{tr('Titel')} <input type="text" bind:value={titel} placeholder={tr('z. B. Linguine mit karamellisierten Zwiebeln')} /></label></div>
+      <div class="breit"><label>{tr('Untertitel')} <input type="text" bind:value={untertitel} /></label></div>
+      <label>{tr('Gruppe')} <input type="text" bind:value={variantenGruppe} placeholder={tr('z. B. Apfelkuchen')} /></label>
+      <label>{tr('Name in der Gruppe')} <input type="text" bind:value={variantenName} placeholder={tr('z. B. mit Streuseln')} disabled={!variantenGruppe.trim()} /></label>
+      <label>{tr('Art der Gruppe')}
         <select bind:value={gruppenArt} disabled={!variantenGruppe.trim()}>
-          <option value="variante">Varianten (mit Zutatenvergleich)</option>
-          <option value="kollektion">Kollektion (verschiedene Rezepte)</option>
+          <option value="variante">{tr('Varianten (mit Zutatenvergleich)')}</option>
+          <option value="kollektion">{tr('Kollektion (verschiedene Rezepte)')}</option>
         </select>
       </label>
-      <label>Portionen <input type="text" inputmode="numeric" bind:value={portionen} /></label>
+      <label>{tr('Anzahl Portionen')} <input type="text" inputmode="numeric" bind:value={portionen} /></label>
       <div>
-        <label>Tags (kommagetrennt) <input type="text" bind:value={tags} placeholder="Pasta, Vegetarisch" /></label>
+        <label>{tr('Tags (kommagetrennt)')} <input type="text" bind:value={tags} placeholder={tr('Pasta, Vegetarisch')} /></label>
         {#if !ernaehrungVon(tags.split(','))}
           <p class="tag-hinweis">
-            Ernährung für den Filter:
+            {tr('Ernährung für den Filter:')}
             {#each ERNAEHRUNG as e (e)}
-              <button type="button" class="chip" onclick={() => (tags = [e, tags.trim()].filter(Boolean).join(', '))}>{e}</button>
+              <button type="button" class="chip" onclick={() => (tags = [tr(e), tags.trim()].filter(Boolean).join(', '))}>{tr(e)}</button>
             {/each}
           </p>
         {/if}
       </div>
-      <label>Gesamtzeit (min) <input type="text" inputmode="numeric" bind:value={gesamt} /></label>
-      <label>Aktive Zeit (min) <input type="text" inputmode="numeric" bind:value={aktiv} /></label>
-      <label>Quelle (Name) <input type="text" bind:value={quelleName} /></label>
-      <label>Quelle (Link) <input type="url" bind:value={quelleUrl} placeholder="https://…" /></label>
-      <div class="breit"><label>Video (Link) <input type="url" bind:value={videoUrl} placeholder="https://…" /></label></div>
+      <label>{tr('Gesamtzeit (min)')} <input type="text" inputmode="numeric" bind:value={gesamt} /></label>
+      <label>{tr('Aktive Zeit (min)')} <input type="text" inputmode="numeric" bind:value={aktiv} /></label>
+      <label>{tr('Quelle (Name)')} <input type="text" bind:value={quelleName} /></label>
+      <label>{tr('Quelle (Link)')} <input type="url" bind:value={quelleUrl} placeholder="https://…" /></label>
+      <div class="breit"><label>{tr('Video (Link)')} <input type="url" bind:value={videoUrl} placeholder="https://…" /></label></div>
     </section>
 
     <section class="karte">
-      <h2>Zutaten</h2>
-      <p class="leise">Deutsche Einheiten und praxistaugliche Mengen (z. B. 500 g Nudeln = 1 Packung).</p>
+      <h2>{tr('Zutaten')}</h2>
+      <p class="leise">{tr('Deutsche Einheiten und praxistaugliche Mengen (z. B. 500 g Nudeln = 1 Packung).')}</p>
       <div class="zutaten">
         {#each zutaten as z, i (z)}
           <div class="zutat">
-            <input class="menge" type="text" inputmode="decimal" bind:value={z.menge} placeholder="Menge" disabled={z.einheit === 'nach Geschmack'} aria-label="Menge" />
-            <select bind:value={z.einheit} aria-label="Einheit">
+            <input class="menge" type="text" inputmode="decimal" bind:value={z.menge} placeholder={tr('Menge')} disabled={z.einheit === 'nach Geschmack'} aria-label={tr('Menge')} />
+            <select bind:value={z.einheit} aria-label={tr('Einheit')}>
               <option value="">–</option>
-              {#each EINHEITEN as e (e)}<option value={e}>{e}</option>{/each}
+              {#each EINHEITEN as e (e)}<option value={e}>{einheitName(e)}</option>{/each}
             </select>
-            <input type="text" bind:value={z.name} onblur={() => zutatBenannt(z)} placeholder="Zutat" aria-label="Zutat" />
-            <input type="text" bind:value={z.hinweis} placeholder="Hinweis (optional)" aria-label="Hinweis" />
+            <input type="text" bind:value={z.name} onblur={() => zutatBenannt(z)} placeholder={tr('Zutat')} aria-label={tr('Zutat')} />
+            <input type="text" bind:value={z.hinweis} placeholder={tr('Hinweis (optional)')} aria-label={tr('Hinweis')} />
             <span class="werkzeug">
-              <button type="button" onclick={() => verschieben(zutaten, i, -1)} aria-label="hoch">▲</button>
-              <button type="button" onclick={() => verschieben(zutaten, i, 1)} aria-label="runter">▼</button>
-              <button type="button" onclick={() => zutatEntfernen(i)} aria-label="entfernen">✕</button>
+              <button type="button" onclick={() => verschieben(zutaten, i, -1)} aria-label={tr('hoch')}>▲</button>
+              <button type="button" onclick={() => verschieben(zutaten, i, 1)} aria-label={tr('runter')}>▼</button>
+              <button type="button" onclick={() => zutatEntfernen(i)} aria-label={tr('entfernen')}>✕</button>
             </span>
           </div>
         {/each}
       </div>
-      <button type="button" class="knopf" onclick={zutatHinzufuegen}>＋ Zutat</button>
+      <button type="button" class="knopf" onclick={zutatHinzufuegen}>＋ {tr('Zutat')}</button>
     </section>
 
     <section class="karte">
-      <h2>Arbeitsschritte</h2>
-      <p class="leise">Jeder Schritt verarbeitet Zutaten und/oder Ergebnisse früherer Schritte. Daraus entsteht die Rezepttabelle.</p>
+      <h2>{tr('Arbeitsschritte')}</h2>
+      <p class="leise">{tr('Jeder Schritt verarbeitet Zutaten und/oder Ergebnisse früherer Schritte. Daraus entsteht die Rezepttabelle.')}</p>
+      <label>{tr('Vorab (eine Zeile je Punkt)')} <textarea rows="2" bind:value={vorbereitung} placeholder={tr('z. B. Ofen auf 180 °C vorheizen')}></textarea></label>
       {#each schritte as s, i (s)}
         <div class="schritt">
           <div class="schritt-kopf">
-            <strong>Schritt {i + 1}</strong>
+            <strong>{tr('Schritt {0}', i + 1)}</strong>
             <span class="werkzeug">
-              <button type="button" onclick={() => verschieben(schritte, i, -1)} aria-label="hoch">▲</button>
-              <button type="button" onclick={() => verschieben(schritte, i, 1)} aria-label="runter">▼</button>
-              <button type="button" onclick={() => schrittEntfernen(i)} aria-label="entfernen">✕</button>
+              <button type="button" onclick={() => verschieben(schritte, i, -1)} aria-label={tr('hoch')}>▲</button>
+              <button type="button" onclick={() => verschieben(schritte, i, 1)} aria-label={tr('runter')}>▼</button>
+              <button type="button" onclick={() => schrittEntfernen(i)} aria-label={tr('entfernen')}>✕</button>
             </span>
           </div>
-          <textarea rows="2" bind:value={s.text} placeholder="z. B. fein hacken"></textarea>
+          <textarea rows="2" bind:value={s.text} placeholder={tr('z. B. fein hacken')}></textarea>
           <div class="chips">
-            <span class="leise">nimmt:</span>
+            <span class="leise">{tr('nimmt:')}</span>
             {#each zutaten as z (z.id)}
               {@const belegt = verwendetIn.get(z.id)}
               {#if !belegt || belegt === s.id}
@@ -387,24 +387,24 @@
           </div>
         </div>
       {/each}
-      <button type="button" class="knopf" onclick={schrittHinzufuegen}>＋ Schritt</button>
+      <button type="button" class="knopf" onclick={schrittHinzufuegen}>＋ {tr('Schritt')}</button>
 
       {#if entwurf.zutaten.length}
-        <h3>Vorschau</h3>
+        <h3>{tr('Vorschau')}</h3>
         <div class="vorschau"><RezeptTabelle rezept={entwurf} /></div>
       {/if}
     </section>
 
     <section class="karte">
       <div class="notiz-kopf">
-        <h2>Notizen &amp; ausführliche Anleitung</h2>
-        <button type="button" class="knopf" onclick={() => (notizenVorschau = !notizenVorschau)}>{notizenVorschau ? 'Bearbeiten' : 'Vorschau'}</button>
+        <h2>{tr('Notizen & ausführliche Anleitung')}</h2>
+        <button type="button" class="knopf" onclick={() => (notizenVorschau = !notizenVorschau)}>{notizenVorschau ? tr('Bearbeiten') : tr('Vorschau')}</button>
       </div>
       {#if notizenVorschau}
         <Markdown text={notizen} />
       {:else}
-        <textarea rows="10" bind:value={notizen} placeholder="## Tipps&#10;- …"></textarea>
-        <p class="leise">Markdown: <code>## Überschrift</code>, <code>- Liste</code>, <code>**fett**</code></p>
+        <textarea rows="10" bind:value={notizen} placeholder={`## ${tr('Tipps')}\n- …`}></textarea>
+        <p class="leise">Markdown: <code>## {tr('Überschrift')}</code>, <code>- {tr('Liste')}</code>, <code>**{tr('fett')}**</code></p>
       {/if}
     </section>
 
@@ -418,8 +418,8 @@
     {/if}
 
     <div class="leiste">
-      <button type="button" class="knopf" onclick={zurueck}>Abbrechen</button>
-      <button type="button" class="knopf primaer" onclick={speichern} disabled={speichert}>{speichert ? 'Speichert …' : 'Speichern'}</button>
+      <button type="button" class="knopf" onclick={zurueck}>{tr('Abbrechen')}</button>
+      <button type="button" class="knopf primaer" onclick={speichern} disabled={speichert}>{speichert ? tr('Speichert …') : tr('Speichern')}</button>
     </div>
   {/if}
 </div>
@@ -445,12 +445,6 @@
     color: var(--text-leise);
     font-size: 0.85rem;
     margin: 0 0 0.6rem;
-  }
-  .pflicht {
-    font-size: 0.8rem;
-    color: var(--warn);
-    font-family: var(--sans);
-    font-weight: normal;
   }
   .import-zeile {
     display: flex;

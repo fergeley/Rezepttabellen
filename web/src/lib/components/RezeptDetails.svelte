@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tr } from '@mrt/shared';
   import { ernaehrungVon, formatDauer, gruppenText } from '@mrt/shared';
   import { ERNAEHRUNG_ICON, eintragHref, zutatenWort, type UebersichtEintrag } from '../uebersicht.ts';
   import { vorWann } from '../verlauf.ts';
@@ -18,15 +19,15 @@
       <a class="zeile" href={eintragHref(r, varianten)}>
         <div class="bild"><Bild rezept={r} name={r.bild} breite={300} alt={r.titel} /></div>
         <div class="text">
-          <h2>{#if favorit}<span class="stern" aria-label="Favorit">★</span>{' '}{/if}{#if varianten && r.variante}{r.variante.gruppe}{:else}{r.titel}{/if}</h2>
+          <h2>{#if favorit}<span class="stern" aria-label={tr('Favorit')}>★</span>{' '}{/if}{#if varianten && r.variante}{r.variante.gruppe}{:else}{r.titel}{/if}</h2>
           {#if varianten && varianten > 1}<p class="unter varianten">{gruppenText(r, varianten)}</p>
           {:else if r.untertitel}<p class="unter">{r.untertitel}</p>{/if}
           <p class="meta">
-            {#if form}<span>{ERNAEHRUNG_ICON[form]} {form}</span>{/if}
+            {#if form}<span>{ERNAEHRUNG_ICON[form]} {tr(form)}</span>{/if}
             {#if r.gesamtMin}<span>⏱ {formatDauer(r.gesamtMin)}</span>{/if}
-            {#if zuletzt}<span>✓ gekocht {vorWann(zuletzt)}</span>{/if}
+            {#if zuletzt}<span>✓ {tr('gekocht')} {vorWann(zuletzt)}</span>{/if}
             {#if zutaten.length}<span>🥄 {zutaten.length} {zutatenWort(zutaten.length)}</span>{/if}
-            {#if r.fehler}<span class="warn">⚠ Fehler in rezept.yaml</span>{/if}
+            {#if r.fehler}<span class="warn">⚠ {tr('Fehler in rezept.yaml')}</span>{/if}
           </p>
           {#if k}
             <p class="meta">
@@ -36,8 +37,8 @@
           {/if}
           {#if fehlt}
             <p class="meta">
-              {#if fehlt.length === 0}<span class="status-da">✓ laut Vorrat alles da</span>
-              {:else}<span class="status-kaufen">🛒 noch {fehlt.length} {zutatenWort(fehlt.length)} kaufen:</span> <span class="fehlt">{vorschau(fehlt)}</span>{/if}
+              {#if fehlt.length === 0}<span class="status-da">✓ {tr('laut Vorrat alles da')}</span>
+              {:else}<span class="status-kaufen">🛒 {tr('noch {0} kaufen', `${fehlt.length} ${zutatenWort(fehlt.length)}`)}:</span> <span class="fehlt">{vorschau(fehlt)}</span>{/if}
             </p>
           {:else if zutaten.length}
             <p class="zutaten">{vorschau(zutaten)}</p>

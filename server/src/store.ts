@@ -24,6 +24,8 @@ export class StoreFehler extends Error {
   }
 }
 
+/** Erhöhen, wenn sich das Rezept-Schema ändert: Der Index merkt sich sonst alte Prüfergebnisse. */
+const SCHEMA_VERSION = '2';
 const SYSTEMDATEIEN = new Set(['rezept.yaml', 'notizen.md']);
 
 interface Zeile {
@@ -136,7 +138,7 @@ export class RezeptStore {
     }
 
     const medien = this.medienLesen(dir);
-    const hash = sha256(yaml + '\0' + notizen + '\0' + medien.map((m) => `${m.name}:${m.hash}`).join('\n'));
+    const hash = sha256(SCHEMA_VERSION + '\0' + yaml + '\0' + notizen + '\0' + medien.map((m) => `${m.name}:${m.hash}`).join('\n'));
     const res = leseRezeptYaml(yaml);
     const info = this.infoErstellen(id, slug, res.ok ? res.rezept : roh, res.ok ? undefined : res.fehler, medien);
 
@@ -251,7 +253,6 @@ export class RezeptStore {
     if (!pruef.ok) throw new StoreFehler(400, 'Rezept ist ungültig', pruef.fehler);
     const rezept = pruef.rezept;
     if (rezept.id !== id) throw new StoreFehler(400, 'ID im Rezept passt nicht zur URL');
-    if (rezept.bilder.length === 0) throw new StoreFehler(400, 'Mindestens ein Bild erforderlich');
 
     const alt = this.zeile(id);
     const existiert = alt && !alt.geloescht && alt.slug;

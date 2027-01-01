@@ -1,3 +1,4 @@
+import { tr } from '@mrt/shared';
 import { neueId, type Gekocht } from '@mrt/shared';
 import { favoriten, gekocht } from './sammlung.svelte.ts';
 
@@ -28,11 +29,11 @@ export function zuletztGekocht(): Map<string, string> {
 /** „heute“, „gestern“, „vor 3 Tagen“, „vor 2 Wochen“ … */
 export function vorWann(iso: string, jetzt = Date.now()): string {
   const tage = Math.floor((new Date(new Date(jetzt).toDateString()).getTime() - new Date(new Date(iso).toDateString()).getTime()) / 86_400_000);
-  if (tage <= 0) return 'heute';
-  if (tage === 1) return 'gestern';
-  if (tage < 14) return `vor ${tage} Tagen`;
-  if (tage < 60) return `vor ${Math.round(tage / 7)} Wochen`;
-  if (tage < 365) return `vor ${Math.round(tage / 30)} Monaten`;
+  if (tage <= 0) return tr('heute');
+  if (tage === 1) return tr('gestern');
+  if (tage < 14) return tr('vor {0} Tagen', tage);
+  if (tage < 60) return tr('vor {0} Wochen', Math.round(tage / 7));
+  if (tage < 365) return tr('vor {0} Monaten', Math.round(tage / 30));
   const jahre = Math.round(tage / 365);
-  return jahre === 1 ? 'vor einem Jahr' : `vor ${jahre} Jahren`;
+  return jahre === 1 ? tr('vor einem Jahr') : tr('vor {0} Jahren', jahre);
 }

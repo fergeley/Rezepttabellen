@@ -1,3 +1,4 @@
+import { tr } from '@mrt/shared';
 import {
   einkaufStatus,
   neueId,
@@ -52,7 +53,7 @@ async function speichern(geaendert: VorratArtikel[]) {
     await store.vorratSpeichern(neu);
     vorrat.fehler = '';
   } catch (e) {
-    vorrat.fehler = `Speichern fehlgeschlagen: ${(e as Error).message}`;
+    vorrat.fehler = tr('Speichern fehlgeschlagen: {0}', (e as Error).message);
     await vorratLaden();
   }
 }

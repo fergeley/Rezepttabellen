@@ -1,3 +1,4 @@
+import { tr } from '@mrt/shared';
 import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import {
@@ -329,7 +330,7 @@ export class DeviceStore implements Store {
   async laden(id: string): Promise<RezeptVoll> {
     await this.bereit;
     const e = this.index.eintraege[id];
-    if (!e || e.geloescht) throw new ApiFehler(404, 'Rezept nicht gefunden');
+    if (!e || e.geloescht) throw new ApiFehler(404, tr('Rezept nicht gefunden'));
     const res = leseRezeptYaml(await this.textLesen(this.pfad(e.slug, 'rezept.yaml')));
     const dateien = (await this.dateien(e.slug)).filter((d) => !SYSTEMDATEIEN.has(d));
     const medien: MedienInfo[] = dateien.map((name) => ({ name, hash: e.serverMedien[name] ?? '', groesse: 0 }));
@@ -348,7 +349,6 @@ export class DeviceStore implements Store {
     await this.bereit;
     const pruef = pruefeRezept(rezept);
     if (!pruef.ok) throw new ApiFehler(400, 'Rezept ist ungültig', pruef.fehler);
-    if (rezept.bilder.length === 0) throw new ApiFehler(400, 'Mindestens ein Bild erforderlich');
     const r = pruef.rezept;
     const alt = this.index.eintraege[r.id];
     const slug = alt && !alt.geloescht ? alt.slug : this.freierSlug(slugify(r.titel), r.id);

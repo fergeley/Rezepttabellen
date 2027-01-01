@@ -5,15 +5,15 @@ const BRUCH: Record<string, number> = { '½': 0.5, '¼': 0.25, '¾': 0.75 };
 const ZAHL = String.raw`\d+(?:[.,]\d+)?`;
 const MUSTER = new RegExp(
   String.raw`(?<![\p{L}\d])` +
-    String.raw`(?:(${ZAHL})\s?([½¼¾])?|([½¼¾])|(eine[rn]?\s+halben?|halbe[rn]?|eine[rn]?))` +
-    String.raw`\s*(?:(?:-|–|bis)\s*(${ZAHL})\s*)?` +
-    String.raw`(Sekunden?|Sek\.?|Minuten?|Min\.?|Stunden?|Std\.?|h)(?![\p{L}])`,
+    String.raw`(?:(${ZAHL})\s?([½¼¾])?|([½¼¾])|(eine[rn]?\s+halben?|halbe[rn]?|eine[rn]?|half\s+an?|an?|one))` +
+    String.raw`\s*(?:(?:-|–|bis|to)\s*(${ZAHL})\s*)?` +
+    String.raw`(Sekunden?|Sek\.?|Seconds?|Secs?\.?|Minuten?|Minutes?|Mins?\.?|Stunden?|Std\.?|Hours?|Hrs?\.?|h)(?![\p{L}])`,
   'giu',
 );
 
 function einheitSekunden(e: string): number {
   const k = e.toLowerCase();
-  if (k.startsWith('sek')) return 1;
+  if (/^se[kc]/.test(k)) return 1;
   if (k.startsWith('min')) return 60;
   return 3600;
 }
@@ -28,7 +28,7 @@ export function findeZeiten(text: string): TextTeil[] {
     if (bis) wert = Number(bis.replace(',', '.'));
     else if (zahl) wert = Number(zahl.replace(',', '.')) + (bruch ? BRUCH[bruch] : 0);
     else if (nurBruch) wert = BRUCH[nurBruch];
-    else wert = /halbe/i.test(wort) ? 0.5 : 1;
+    else wert = /halbe|half/i.test(wort) ? 0.5 : 1;
     const sekunden = Math.round(wert * einheitSekunden(einheit));
     if (!(sekunden > 0) || sekunden > 48 * 3600) continue;
     if (m.index > pos) teile.push({ text: text.slice(pos, m.index) });

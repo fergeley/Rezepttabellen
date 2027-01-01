@@ -1,3 +1,4 @@
+import { tr } from '@mrt/shared';
 import type { SammlungName, SammlungTypen } from '@mrt/shared';
 import { store, istApp } from './app.ts';
 
@@ -40,7 +41,7 @@ class Sammlung<N extends SammlungName> {
       await store.sammlungSpeichern(this.name, neu);
       this.fehler = '';
     } catch (e) {
-      this.fehler = `Speichern fehlgeschlagen: ${(e as Error).message}`;
+      this.fehler = tr('Speichern fehlgeschlagen: {0}', (e as Error).message);
       await this.laden();
     }
   }

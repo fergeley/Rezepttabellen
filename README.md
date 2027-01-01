@@ -8,8 +8,14 @@ means that result can wait until it is needed.
 
 Rezepttabellen is a **web app you run on your own server** (Docker) plus an **Android app** that
 keeps a full offline copy and syncs both ways. Recipes are stored as plain, readable files — YAML,
-Markdown and images — that stay usable without the app. **The app's user interface is German
-only.**
+Markdown and images — that stay usable without the app.
+
+**About this fork:** this is a modified version of
+[LeoStumpf/Rezepttabellen](https://github.com/LeoStumpf/Rezepttabellen), changed since January 2027 and
+under the same licence (AGPL-3.0). It is developed independently. It adds an English interface (chosen from the browser language, changeable in
+the settings), cups, ounces and pounds, setup rows above the table (`vorbereitung`), optional photos,
+and an export of the whole collection as one HTML page. The recipe file keys stay German, so files
+work in both versions.
 
 ## Install
 
@@ -19,7 +25,7 @@ talks to it.
 ### Server (Docker)
 
 ```bash
-git clone https://github.com/LeoStumpf/Rezepttabellen.git
+git clone https://github.com/fergeley/Rezepttabellen.git
 cd Rezepttabellen
 REZEPTE_DIR=/srv/rezepte docker compose up -d --build
 ```
@@ -56,6 +62,19 @@ npm install
 npm run build
 DATA_DIR=/srv/rezepte CHROMIUM_PATH=/usr/bin/chromium npm start   # CHROMIUM_PATH only for PDF export
 ```
+
+Extra settings for the version without Docker: `HOST=127.0.0.1` keeps the server on this computer
+(default: reachable from the whole network), `SPRACHE=en` switches messages from the server to English.
+
+### One web page, no server
+
+```bash
+npm run build:webseite
+DATA_DIR=/srv/rezepte npx tsx server/src/webseite.ts recipes.html
+```
+
+`recipes.html` holds every recipe, photo and the whole app in read-only form. Anyone who has the file
+can read everything in it. Shopping list, pantry and favourites stay in the browser of each device.
 
 ### Android app
 
@@ -147,7 +166,7 @@ signed with the same key as the installed app, so serve the same APK flavour you
   rezepte/linguine-mit-karamellisierten-zwiebeln/
     rezept.yaml          title, ingredients, steps, source, video link, tags …
     notizen.md           tips and long-form notes (Markdown)
-    bild-1.jpg           at least one image (the first is the main image)
+    bild-1.jpg           optional images (the first is the main image)
   papierkorb/            deleted recipes
   foto-eingang/          photo inbox (see above)
   vorrat.sqlite          pantry (readable copy: vorrat-backup.json)
@@ -159,6 +178,8 @@ signed with the same key as the installed app, so serve the same APK flavour you
 An excerpt from `rezept.yaml`:
 
 ```yaml
+vorbereitung:                   # optional: full-width rows above the table
+  - Ofen auf 180 °C vorheizen
 zutaten:
   - { id: zwiebeln, menge: 3, einheit: Stück, name: große Zwiebeln, hinweis: ca. 600 g }
   - { id: butter1, menge: 80, einheit: g, name: Butter }
@@ -177,7 +198,8 @@ Each step is placed as far left as it can go and spans down over everything that
 The numbers are only a suggestion (column by column, top to bottom) — the table itself prescribes
 no order.
 
-Units: `g kg ml l EL TL Prise Stück Zehe Bund Dose Packung Becher Scheibe` and `nach Geschmack`.
+Units: `g kg ml l EL TL Prise Stück Zehe Bund Dose Packung Becher Scheibe Tasse oz lb` and `nach Geschmack`
+(`Tasse` is a US cup; the English interface shows tsp, tbsp, cup, clove, can …).
 The diet filter reads the tags `Vegan`, `Vegetarisch`, `Pescetarisch`/`Fisch` and `Fleisch`
 (meats like `Hähnchen`, `Schwein` or `Wurst` count as meat).
 

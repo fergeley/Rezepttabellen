@@ -1,12 +1,16 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { HttpStore } from './storage/http-store.ts';
 import { DeviceStore } from './storage/device-store.ts';
+import { SchnappschussStore, schnappschussAusSeite } from './storage/schnappschuss-store.ts';
 import type { Store } from './storage/types.ts';
 
 export const istApp = Capacitor.isNativePlatform();
 
 /** Im Browser direkt gegen den Server, in der Android-App gegen den lokalen Offline-Speicher. */
-export const store: Store = istApp ? new DeviceStore() : new HttpStore('');
+const schnappschuss = istApp ? null : schnappschussAusSeite();
+/** Exportierte Webseite ohne Server: nichts zum Bearbeiten anbieten */
+export const nurLesen = !!schnappschuss;
+export const store: Store = istApp ? new DeviceStore() : schnappschuss ? new SchnappschussStore(schnappschuss) : new HttpStore('');
 export const geraeteStore = store instanceof DeviceStore ? store : null;
 
 interface DruckerPlugin {

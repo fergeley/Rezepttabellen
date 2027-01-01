@@ -1,6 +1,7 @@
 <script lang="ts">
+  import { tr } from '@mrt/shared';
   import { router } from './lib/router.svelte.ts';
-  import { istApp } from './lib/app.ts';
+  import { istApp, nurLesen } from './lib/app.ts';
   import Uebersicht from './routes/Uebersicht.svelte';
   import RezeptAnsicht from './routes/RezeptAnsicht.svelte';
   import Varianten from './routes/Varianten.svelte';
@@ -30,24 +31,26 @@
     <div class="seite-rand innen">
       <a href="#/" class="logo">
         <img src="./favicon.svg" alt="" width="28" height="28" />
-        <span>Rezepttabellen</span>
+        <span>{tr('Rezepttabellen')}</span>
       </a>
       <nav>
-        <a class="knopf" href="#/einkauf" class:aktiv={r.seite === 'einkauf'} aria-label="Einkaufsliste">🛒{#if offenEinkauf}<span class="zahl">{offenEinkauf}</span>{/if}</a>
-        <a class="knopf" href="#/vorrat" class:aktiv={r.seite === 'vorrat'} aria-label="Vorrat">🧂<span class="label"> Vorrat</span></a>
-        <a class="knopf" href="#/fotos" class:aktiv={r.seite === 'fotos'} aria-label="Rezept abfotografieren">📷{#if warteschlange.wartend}<span class="zahl">{warteschlange.wartend}</span>{/if}</a>
-        <a class="knopf" href="#/neu" aria-label="Neues Rezept">＋<span class="label"> Neu</span></a>
-        <a class="knopf" href="#/einstellungen" aria-label="Einstellungen" title={autoSync.fehler ? `Letzter Sync fehlgeschlagen: ${autoSync.fehler}` : undefined}>{#if istApp}<span class:dreht={autoSync.laeuft}>⇅</span><span class="label"> Sync</span>{#if autoSync.fehler}<span class="punkt" aria-label="Sync fehlgeschlagen"></span>{/if}{:else}⚙{/if}</a>
+        <a class="knopf" href="#/einkauf" class:aktiv={r.seite === 'einkauf'} aria-label={tr('Einkaufsliste')}>🛒{#if offenEinkauf}<span class="zahl">{offenEinkauf}</span>{/if}</a>
+        <a class="knopf" href="#/vorrat" class:aktiv={r.seite === 'vorrat'} aria-label={tr('Vorrat')}>🧂<span class="label"> {tr('Vorrat')}</span></a>
+        {#if !nurLesen}
+          <a class="knopf" href="#/fotos" class:aktiv={r.seite === 'fotos'} aria-label={tr('Rezept abfotografieren')}>📷{#if warteschlange.wartend}<span class="zahl">{warteschlange.wartend}</span>{/if}</a>
+          <a class="knopf" href="#/neu" aria-label={tr('Neues Rezept')}>＋<span class="label"> {tr('Neu')}</span></a>
+          <a class="knopf" href="#/einstellungen" aria-label={tr('Einstellungen')} title={autoSync.fehler ? tr('Letzter Sync fehlgeschlagen: {0}', autoSync.fehler) : undefined}>{#if istApp}<span class:dreht={autoSync.laeuft}>⇅</span><span class="label"> Sync</span>{#if autoSync.fehler}<span class="punkt" aria-label={tr('Sync fehlgeschlagen')}></span>{/if}{:else}⚙{/if}</a>
+        {/if}
       </nav>
     </div>
   </header>
   {#if appVersion.update && !bannerZu && !updateAusgeblendet()}
     <div class="update nicht-drucken">
       <div class="seite-rand update-innen">
-        <span>Neue App-Version {appVersion.update.name}</span>
+        <span>{tr('Neue App-Version')} {appVersion.update.name}</span>
         <!-- fremder Host: Capacitor öffnet den Link im System-Browser, der lädt das APK und Android fragt nach dem Installieren -->
-        <a class="knopf primaer" href={appVersion.update.url}>Installieren</a>
-        <button class="zu" onclick={() => { updateAusblenden(); bannerZu = true; }} aria-label="Später">✕</button>
+        <a class="knopf primaer" href={appVersion.update.url}>{tr('Installieren')}</a>
+        <button class="zu" onclick={() => { updateAusblenden(); bannerZu = true; }} aria-label={tr('Später')}>✕</button>
       </div>
     </div>
   {/if}

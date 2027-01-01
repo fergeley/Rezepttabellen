@@ -35,8 +35,8 @@ const fehlerStatus = (f: () => unknown) => {
 };
 
 describe('RezeptStore', () => {
-  it('lehnt Rezepte ohne Bild ab', () => {
-    expect(fehlerStatus(() => store.speichern('r1', { rezept: rezept('r1', 'X', []), notizen: '', basisRev: null }))).toBe(400);
+  it('nimmt Rezepte ohne Bild, lehnt fehlende Bilddateien ab', () => {
+    expect(fehlerStatus(() => store.speichern('ohne', { rezept: rezept('ohne', 'X', []), notizen: '', basisRev: null }))).toBe(0);
     expect(fehlerStatus(() => store.speichern('r1', { rezept: rezept('r1'), notizen: '', basisRev: null }))).toBe(400); // Datei fehlt
   });
 

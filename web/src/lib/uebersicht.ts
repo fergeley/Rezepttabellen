@@ -1,3 +1,4 @@
+import { sprache } from '@mrt/shared';
 import type { Ernaehrung, KuehlschrankTreffer, RezeptInfo } from '@mrt/shared';
 
 /** Ein Rezept in der Übersicht, egal in welcher Darstellung (Kacheln, Details, Discover). */
@@ -42,4 +43,4 @@ export const eintragHref = (r: RezeptInfo, varianten?: number) =>
 
 export const ERNAEHRUNG_ICON: Record<Ernaehrung, string> = { Vegan: '🌱', Vegetarisch: '🥕', Pescetarisch: '🐟', Fleisch: '🍖' };
 
-export const zutatenWort = (n: number) => (n === 1 ? 'Zutat' : 'Zutaten');
+export const zutatenWort = (n: number) => (sprache() === 'en' ? (n === 1 ? 'ingredient' : 'ingredients') : n === 1 ? 'Zutat' : 'Zutaten');

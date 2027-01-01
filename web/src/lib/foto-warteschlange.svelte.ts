@@ -1,3 +1,4 @@
+import { tr } from '@mrt/shared';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { neueId, type FotoAuftrag, type FotoAuftragAnfrage } from '@mrt/shared';
 import { istApp } from './app.ts';
@@ -103,7 +104,7 @@ export async function hochladen(): Promise<number> {
   let gesendet = 0;
   try {
     if (!(await erreichbar())) {
-      warteschlange.letzterFehler = 'Server nicht erreichbar';
+      warteschlange.letzterFehler = tr('Server nicht erreichbar');
       return 0;
     }
     warteschlange.letzterFehler = '';

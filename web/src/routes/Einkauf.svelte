@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, tr } from '@mrt/shared';
   import { KATEGORIEN, einkaufAlsText, formatMenge, rateKategorie, vorschlagName, type EinkaufPosten } from '@mrt/shared';
   import { store } from '../lib/app.ts';
   import { zutatenLaden } from '../lib/rezept-zutaten.ts';
@@ -22,7 +23,7 @@
   })();
 
   const offen = $derived(einkauf.eintraege.filter((p) => !p.abgehakt));
-  const erledigt = $derived(einkauf.eintraege.filter((p) => p.abgehakt).sort((a, b) => a.name.localeCompare(b.name, 'de')));
+  const erledigt = $derived(einkauf.eintraege.filter((p) => p.abgehakt).sort((a, b) => a.name.localeCompare(b.name, locale())));
 
   const gruppen = $derived.by(() => {
     const map = new Map<string, EinkaufPosten[]>();
@@ -34,7 +35,7 @@
     const reihenfolge = [...KATEGORIEN] as string[];
     return [...map.entries()]
       .sort(([a], [b]) => reihenfolge.indexOf(a) - reihenfolge.indexOf(b))
-      .map(([kategorie, liste]) => ({ kategorie, liste: liste.sort((a, b) => a.name.localeCompare(b.name, 'de')) }));
+      .map(([kategorie, liste]) => ({ kategorie, liste: liste.sort((a, b) => a.name.localeCompare(b.name, locale())) }));
   });
 
   function hinzufuegen(text = eingabe) {
@@ -44,7 +45,7 @@
 
   async function fertig() {
     const n = await einkaufFertig();
-    zeigeMeldung(`${n} ${n === 1 ? 'Zutat' : 'Zutaten'} als „da“ in den Vorrat übernommen`, { href: '#/vorrat', text: 'Vorrat' });
+    zeigeMeldung(tr(n === 1 ? '{0} Zutat als „da“ in den Vorrat übernommen' : '{0} Zutaten als „da“ in den Vorrat übernommen', n), { href: '#/vorrat', text: tr('Vorrat') });
   }
 
   async function leeren() {
@@ -62,13 +63,13 @@
         {#if p.rezepte.length}<span class="rezepte">{p.rezepte.join(' · ')}</span>{/if}
       </span>
     </button>
-    <button class="x" onclick={() => einkauf.loeschen([p])} aria-label="{p.name} entfernen">✕</button>
+    <button class="x" onclick={() => einkauf.loeschen([p])} aria-label={tr('{0} entfernen', p.name)}>✕</button>
   </li>
 {/snippet}
 
 <div class="seite-rand inhalt">
-  <h1>Einkaufsliste</h1>
-  <p class="leise">Fehlende Zutaten kommen per „🛒 auf die Liste“ aus dem Rezept hierher. Abhaken beim Einkaufen, danach landet alles im Vorrat.</p>
+  <h1>{tr('Einkaufsliste')}</h1>
+  <p class="leise">{tr('Fehlende Zutaten kommen per „🛒 auf die Liste“ aus dem Rezept hierher. Abhaken beim Einkaufen, danach landet alles im Vorrat.')}</p>
   {#if einkauf.fehler}<div class="fehlerbox">{einkauf.fehler}</div>{/if}
 
   <form
@@ -78,39 +79,39 @@
       hinzufuegen();
     }}
   >
-    <ZutatVorschlagFeld bind:value={eingabe} {vorschlaege} ausschliessen={offen.map((p) => p.name)} placeholder="z. B. Zitronen, Klopapier …" label="Zur Liste hinzufügen" onwaehlen={(v) => hinzufuegen(v)} />
+    <ZutatVorschlagFeld bind:value={eingabe} {vorschlaege} ausschliessen={offen.map((p) => p.name)} placeholder={tr('z. B. Zitronen, Klopapier …')} label={tr('Zur Liste hinzufügen')} onwaehlen={(v) => hinzufuegen(v)} />
     <button class="knopf primaer" type="submit" disabled={!eingabe.trim()}>＋</button>
   </form>
 
   {#if einkauf.geladen && einkauf.eintraege.length === 0}
     <div class="leer">
-      <p>Die Liste ist leer.</p>
-      <p class="leise">Im Rezept die 🛒-Einkaufsansicht öffnen und „auf die Liste“ tippen.</p>
+      <p>{tr('Die Liste ist leer.')}</p>
+      <p class="leise">{tr('Im Rezept die 🛒-Einkaufsansicht öffnen und „auf die Liste“ tippen.')}</p>
     </div>
   {/if}
 
   {#each gruppen as g (g.kategorie)}
     <section>
-      <h2>{g.kategorie}</h2>
+      <h2>{tr(g.kategorie)}</h2>
       <ul class="liste">{#each g.liste as p (p.id)}{@render zeile(p)}{/each}</ul>
     </section>
   {/each}
 
   {#if erledigt.length}
     <section>
-      <h2>Im Wagen ({erledigt.length})</h2>
+      <h2>{tr('Im Wagen')} ({erledigt.length})</h2>
       <ul class="liste">{#each erledigt as p (p.id)}{@render zeile(p)}{/each}</ul>
     </section>
   {/if}
 
   {#if einkauf.eintraege.length}
     <div class="leiste">
-      <button class="knopf primaer" onclick={fertig} disabled={!erledigt.length}>✓ Einkauf fertig{#if erledigt.length}{' '}({erledigt.length}){/if}</button>
-      <button class="knopf" onclick={() => teilen('Einkaufsliste', einkaufAlsText(einkauf.eintraege))}>↗ Teilen</button>
+      <button class="knopf primaer" onclick={fertig} disabled={!erledigt.length}>✓ {tr('Einkauf fertig')}{#if erledigt.length}{' '}({erledigt.length}){/if}</button>
+      <button class="knopf" onclick={() => teilen(tr('Einkaufsliste'), einkaufAlsText(einkauf.eintraege))}>↗ {tr('Teilen')}</button>
       {#if leerenBestaetigen}
-        <button class="knopf gefahr" onclick={leeren}>Wirklich leeren?</button>
+        <button class="knopf gefahr" onclick={leeren}>{tr('Wirklich leeren?')}</button>
       {:else}
-        <button class="knopf" onclick={() => (leerenBestaetigen = true)}>Leeren</button>
+        <button class="knopf" onclick={() => (leerenBestaetigen = true)}>{tr('Leeren')}</button>
       {/if}
     </div>
   {/if}

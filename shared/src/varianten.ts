@@ -1,5 +1,6 @@
 import type { Rezept, Zutat } from './schema.ts';
 import type { RezeptInfo } from './sync-types.ts';
+import { locale, tr } from './sprache.ts';
 import { addiereMengen, formatMenge, type Menge } from './units.ts';
 import { normalisiere, vorschlagName } from './vorrat.ts';
 
@@ -7,7 +8,7 @@ import { normalisiere, vorschlagName } from './vorrat.ts';
 export function variantenDerGruppe<T extends Pick<RezeptInfo, 'variante'>>(liste: T[], gruppe: string): T[] {
   return liste
     .filter((r) => r.variante?.gruppe === gruppe)
-    .sort((a, b) => (a.variante!.nr ?? 999) - (b.variante!.nr ?? 999) || a.variante!.name.localeCompare(b.variante!.name, 'de'));
+    .sort((a, b) => (a.variante!.nr ?? 999) - (b.variante!.nr ?? 999) || a.variante!.name.localeCompare(b.variante!.name, locale()));
 }
 
 /** Eine Gruppe ist Kollektion, sobald ein Mitglied so markiert ist: dann gibt es keinen Zutatenvergleich. */
@@ -17,7 +18,7 @@ export function istKollektion(liste: Pick<RezeptInfo, 'variante'>[]): boolean {
 
 /** Zeile auf der Kachel einer Gruppe. */
 export function gruppenText(r: Pick<RezeptInfo, 'variante'>, anzahl: number): string {
-  return istKollektion([r]) ? `⧉ ${anzahl} Rezepte` : `⧉ ${anzahl} Varianten zum Vergleichen`;
+  return istKollektion([r]) ? `⧉ ${tr('{0} Rezepte', anzahl)}` : `⧉ ${tr('{0} Varianten zum Vergleichen', anzahl)}`;
 }
 
 /** Eine Zeile im Vergleich: dieselbe Zutat in allen Varianten. */

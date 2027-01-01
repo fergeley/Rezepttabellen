@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tr } from '@mrt/shared';
   import { tick } from 'svelte';
   import { ernaehrungVon, formatDauer, istKollektion, vergleicheVarianten, variantenDerGruppe, type Rezept } from '@mrt/shared';
   import { store } from '../lib/app.ts';
@@ -34,13 +35,13 @@
 <div class="seite-rand">
   <h1>⧉ {gruppe}</h1>
   {#if fehler}<div class="fehlerbox">{fehler}</div>{/if}
-  {#if geladen && !varianten.length && !fehler}<p>Keine Rezepte in dieser Gruppe.</p>{/if}
+  {#if geladen && !varianten.length && !fehler}<p>{tr('Keine Rezepte in dieser Gruppe.')}</p>{/if}
 
   {#if varianten.length}
     {#if kollektion}
-      <p class="leise">{varianten.length} Rezepte. Tippe eines an, um es zu öffnen.</p>
+      <p class="leise">{tr('{0} Rezepte. Tippe eines an, um es zu öffnen.', varianten.length)}</p>
     {:else}
-      <p class="leise">{varianten.length} Varianten. Tippe eine an, um sie zu öffnen; unten siehst du, was sie gemeinsam haben und was jede extra braucht.</p>
+      <p class="leise">{tr('{0} Varianten. Tippe eine an, um sie zu öffnen; unten siehst du, was sie gemeinsam haben und was jede extra braucht.', varianten.length)}</p>
     {/if}
     <ul class="karten">
       {#each varianten as v (v.id)}
@@ -52,8 +53,8 @@
               <h2>{kollektion ? v.rezept.titel : v.rezept.variante?.name}</h2>
               {#if v.rezept.untertitel}<p class="unter">{v.rezept.untertitel}</p>{/if}
               <p class="meta">
-                {#if kollektion && form}<span>{ERNAEHRUNG_ICON[form]} {form}</span>{/if}
-                {#if v.rezept.zeit?.gesamt_min}<span>⏱ {formatDauer(v.rezept.zeit.gesamt_min)}{#if v.rezept.zeit.aktiv_min}{' '}(aktiv {formatDauer(v.rezept.zeit.aktiv_min)}){/if}</span>{/if}
+                {#if kollektion && form}<span>{ERNAEHRUNG_ICON[form]} {tr(form)}</span>{/if}
+                {#if v.rezept.zeit?.gesamt_min}<span>⏱ {formatDauer(v.rezept.zeit.gesamt_min)}{#if v.rezept.zeit.aktiv_min}{' '}({tr('aktiv')} {formatDauer(v.rezept.zeit.aktiv_min)}){/if}</span>{/if}
                 {#if v.rezept.portionen}<span>🍽 {v.rezept.portionen}</span>{/if}
                 <span>🥄 {v.rezept.zutaten.length}</span>
               </p>
@@ -64,7 +65,7 @@
     </ul>
 
     {#if !kollektion}
-    <h2 class="abschnitt">Zutaten im Vergleich</h2>
+    <h2 class="abschnitt">{tr('Zutaten im Vergleich')}</h2>
     <div class="tabelle-rahmen">
       <table>
         <thead>
@@ -75,7 +76,7 @@
         </thead>
         <tbody>
           {#if basis.length}
-            <tr class="gruppe"><th colspan={varianten.length + 1}>Gemeinsame Basis</th></tr>
+            <tr class="gruppe"><th colspan={varianten.length + 1}>{tr('Gemeinsame Basis')}</th></tr>
             {#each basis as z (z.name)}
               <tr class:abweichend={z.abweichend}>
                 <th class="name">{z.name}</th>
@@ -84,7 +85,7 @@
             {/each}
           {/if}
           {#if extras.length}
-            <tr class="gruppe"><th colspan={varianten.length + 1}>Extras – nur in manchen Varianten</th></tr>
+            <tr class="gruppe"><th colspan={varianten.length + 1}>{tr('Extras – nur in manchen Varianten')}</th></tr>
             {#each extras as z (z.name)}
               <tr>
                 <th class="name">{z.name}</th>
@@ -95,7 +96,7 @@
         </tbody>
       </table>
     </div>
-    <p class="leise">Kursiv: in allen Varianten, aber unterschiedlich viel. Gleiche Zutaten innerhalb einer Variante (z. B. Butter für Teig und Streusel) sind zusammengezählt.</p>
+    <p class="leise">{tr('Kursiv: in allen Varianten, aber unterschiedlich viel. Gleiche Zutaten innerhalb einer Variante (z. B. Butter für Teig und Streusel) sind zusammengezählt.')}</p>
     {/if}
   {/if}
 </div>

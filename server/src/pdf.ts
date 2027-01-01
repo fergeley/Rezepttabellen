@@ -18,9 +18,9 @@ function starteBrowser(): Promise<Browser> {
 }
 
 /** Rendert die Druckansicht als genau eine A4-Seite. */
-export async function erzeugePdf(url: string): Promise<Buffer> {
+export async function erzeugePdf(url: string, locale?: string): Promise<Buffer> {
   const b = await starteBrowser();
-  const page = await b.newPage({ viewport: { width: 794, height: 1123 } });
+  const page = await b.newPage({ viewport: { width: 794, height: 1123 }, locale: locale && /^[a-z]{2,3}(-\w+)*$/i.test(locale) ? locale : undefined });
   try {
     await page.goto(url, { waitUntil: 'networkidle' });
     await page.waitForFunction(() => (window as unknown as { __druckFertig?: boolean }).__druckFertig === true, null, { timeout: 15000 });

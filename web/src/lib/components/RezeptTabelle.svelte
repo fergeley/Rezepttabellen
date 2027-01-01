@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { berechneLayout, formatMenge, skaliereMenge, type Rezept, type Zutat } from '@mrt/shared';
+  import { tr } from '@mrt/shared';
+  import { berechneLayout, formatMenge, skaliereHinweis, skaliereMenge, type Rezept, type Zutat } from '@mrt/shared';
   import { vorratMarkierung, VORRAT_ICON } from '../vorrat.svelte.ts';
   import SchrittText from './SchrittText.svelte';
 
@@ -14,7 +15,7 @@
     timerTitel,
     zoom = 1,
   }: {
-    rezept: Pick<Rezept, 'zutaten' | 'schritte'>;
+    rezept: Pick<Rezept, 'zutaten' | 'schritte' | 'vorbereitung'>;
     kompakt?: boolean;
     /** Einkaufsansicht: alle Zutaten nach Vorrat einfärben, auch was fehlt */
     einkauf?: boolean;
@@ -41,6 +42,7 @@
 {#if rezept.zutaten.length || rezept.schritte.length}
   <table class="rt" class:kompakt style:--spalten={layout.schrittSpalten} style:zoom={zoom !== 1 ? zoom : undefined}>
     <tbody>
+      {#each rezept.vorbereitung ?? [] as v, i (i)}<tr><td class="vorab" colspan={layout.schrittSpalten + 2}>{v}</td></tr>{/each}
       {#each layout.zeilen as zeile, i (i)}
         <tr>
           {#each zeile as zelle, j (j)}
@@ -48,24 +50,24 @@
               {@const m = markierung(zelle.zutat)}
               <td class="menge {einkauf && m ? `e-${m}` : ''}" class:skaliert={faktor !== 1}>
                 {#if onmenge && zelle.zutat.menge != null && zelle.zutat.einheit !== 'nach Geschmack'}
-                  <button class="menge-knopf" onclick={() => onmenge(zelle.zutat)} title="Auf diese Zutat umrechnen">{menge(zelle.zutat)}</button>
+                  <button class="menge-knopf" onclick={() => onmenge(zelle.zutat)} title={tr('Auf diese Zutat umrechnen')}>{menge(zelle.zutat)}</button>
                 {:else}{menge(zelle.zutat)}{/if}
               </td>
             {:else if zelle.art === 'zutat'}
               {@const m = markierung(zelle.zutat)}
               <td class="zutat {einkauf && m ? `e-${m}` : ''}" colspan={zelle.colspan}>
                 {#if onzutat && zelle.zutat.name}
-                  <button class="zutat-knopf" onclick={() => onzutat(zelle.zutat)} title="Vorrat bearbeiten">
+                  <button class="zutat-knopf" onclick={() => onzutat(zelle.zutat)} title={tr('Vorrat bearbeiten')}>
                     {#if m}<span class="icon status-{m}">{VORRAT_ICON[m]}</span>{/if}
-                    <span>{zelle.zutat.name}{#if zelle.zutat.hinweis}{' '}<span class="hinweis">({zelle.zutat.hinweis})</span>{/if}</span>
+                    <span>{zelle.zutat.name}{#if zelle.zutat.hinweis}{' '}<span class="hinweis">({skaliereHinweis(zelle.zutat.hinweis, zelle.zutat.einheit, faktor)})</span>{/if}</span>
                   </button>
                 {:else}
-                  {#if m}<span class="icon status-{m}">{VORRAT_ICON[m]}</span>{/if}{zelle.zutat.name}{#if zelle.zutat.hinweis}{' '}<span class="hinweis">({zelle.zutat.hinweis})</span>{/if}
+                  {#if m}<span class="icon status-{m}">{VORRAT_ICON[m]}</span>{/if}{zelle.zutat.name}{#if zelle.zutat.hinweis}{' '}<span class="hinweis">({skaliereHinweis(zelle.zutat.hinweis, zelle.zutat.einheit, faktor)})</span>{/if}
                 {/if}
               </td>
             {:else}
               <td class="schritt" class:lang={zelle.colspan > 1} rowspan={zelle.rowspan} colspan={zelle.colspan}>
-                <span class="schritt-inhalt"><span class="nr">{zelle.nummer}</span>{#if timerTitel}<SchrittText text={zelle.schritt.text} titel="{timerTitel} · Schritt {zelle.nummer}" />{:else}{zelle.schritt.text}{/if}</span>
+                <span class="schritt-inhalt"><span class="nr">{zelle.nummer}</span>{#if timerTitel}<SchrittText text={zelle.schritt.text} titel={`${timerTitel} · ${tr('Schritt {0}', zelle.nummer)}`} />{:else}{zelle.schritt.text}{/if}</span>
               </td>
             {/if}
           {/each}
@@ -92,6 +94,10 @@
     border: 1px solid var(--linie);
     padding: 0.45em 0.6em;
     vertical-align: middle;
+  }
+  .vorab {
+    text-align: center;
+    background: color-mix(in srgb, var(--akzent) 9%, var(--flaeche));
   }
   .menge {
     text-align: right;

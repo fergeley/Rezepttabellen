@@ -6,19 +6,24 @@ import fastifyStatic from '@fastify/static';
 import chokidar from 'chokidar';
 import sharp from 'sharp';
 import archiver from 'archiver';
-import type { FotoAuftragAnfrage, SpeichernAnfrage } from '@mrt/shared';
+import { istSprache, setzeSprache, type FotoAuftragAnfrage, type SpeichernAnfrage } from '@mrt/shared';
 import { RezeptStore, StoreFehler } from './store.ts';
 import { VorratStore } from './vorrat-store.ts';
 import { SammlungStore } from './sammlung-store.ts';
 import { FotoEingang } from './foto-eingang.ts';
 import { erzeugePdf } from './pdf.ts';
 import { importieren } from './import.ts';
+import { erlaubteHerkunft } from './herkunft.ts';
 
 const hier = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT ?? 8080);
+/** Standard: im ganzen Netz erreichbar. HOST=127.0.0.1 beschränkt auf diesen Rechner. */
+const HOST = process.env.HOST ?? '0.0.0.0';
 const DATA_DIR = path.resolve(process.env.DATA_DIR ?? path.join(hier, '../../data'));
 const WEB_DIST = path.resolve(process.env.WEB_DIST ?? path.join(hier, '../../web/dist'));
 const APP_PASSWORT = process.env.APP_PASSWORT ?? '';
+/** Sprache der importierten Rezepte (Zuordnung Zutat → Schritt): de oder en */
+if (istSprache(process.env.SPRACHE)) setzeSprache(process.env.SPRACHE);
 
 const store = new RezeptStore(DATA_DIR);
 store.abgleichen();
@@ -45,7 +50,9 @@ const app = Fastify({ logger: { level: 'info' }, bodyLimit: 200 * 1024 * 1024 })
 
 // CORS – die Android-App läuft unter einem eigenen Origin
 app.addHook('onRequest', async (req, reply) => {
-  reply.header('Access-Control-Allow-Origin', '*');
+  const { origin, host } = req.headers;
+  if (!erlaubteHerkunft(origin, host)) return reply.code(403).send({ fehler: 'Fremde Webseite' });
+  if (origin) reply.header('Access-Control-Allow-Origin', origin).header('Vary', 'Origin');
   reply.header('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
   reply.header('Access-Control-Allow-Headers', 'Content-Type, X-App-Passwort');
   if (req.method === 'OPTIONS') return reply.code(204).send();
@@ -135,7 +142,7 @@ app.post<{ Body: { url?: string } }>('/api/import', async (req) => importieren(S
 
 app.get<{ Params: { id: string } }>('/api/rezepte/:id/pdf', async (req, reply) => {
   const d = store.detail(req.params.id);
-  const pdf = await erzeugePdf(`http://127.0.0.1:${PORT}/#/druck/${encodeURIComponent(d.id)}`);
+  const pdf = await erzeugePdf(`http://127.0.0.1:${PORT}/#/druck/${encodeURIComponent(d.id)}`, req.headers['accept-language']?.split(',')[0]);
   return reply
     .type('application/pdf')
     .header('Content-Disposition', `attachment; filename="${d.slug}.pdf"`)
@@ -191,5 +198,5 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   });
 }
 
-await app.listen({ port: PORT, host: '0.0.0.0' });
+await app.listen({ port: PORT, host: HOST });
 app.log.info(`Daten: ${DATA_DIR}`);

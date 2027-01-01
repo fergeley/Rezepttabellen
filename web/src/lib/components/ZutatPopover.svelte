@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tr } from '@mrt/shared';
   import { KATEGORIEN, normalisiere, rateKategorie, vorschlagName, type Zutat, type VorratStatus } from '@mrt/shared';
   import { vorrat, statusVon, setzeStatus, neuerArtikel, zuordnen, zuordnungLoesen } from '../vorrat.svelte.ts';
   import { zurueckSchliesst } from '../zurueck.ts';
@@ -23,9 +24,9 @@
   );
 
   const STATUS: { wert: VorratStatus; label: string }[] = [
-    { wert: 'da', label: '✓ Da' },
-    { wert: 'knapp', label: '⚠ Knapp' },
-    { wert: 'leer', label: '🛒 Leer' },
+    { wert: 'da', label: `✓ ${tr('Da')}` },
+    { wert: 'knapp', label: `⚠ ${tr('Knapp')}` },
+    { wert: 'leer', label: `🛒 ${tr('Leer')}` },
   ];
 
   async function status(s: VorratStatus) {
@@ -38,7 +39,7 @@
 <svelte:window onkeydown={(e) => e.key === 'Escape' && onclose()} />
 
 <div class="hintergrund" role="presentation" onclick={onclose}></div>
-<div class="dialog" role="dialog" aria-modal="true" aria-label="Vorrat: {zutat.name}">
+<div class="dialog" role="dialog" aria-modal="true" aria-label={`${tr('Vorrat')}: ${zutat.name}`}>
   <header>
     <div>
       <strong>{zutat.name}</strong>
@@ -50,7 +51,7 @@
         {/if}
       </p>
     </div>
-    <button class="zu" onclick={onclose} aria-label="Schließen">✕</button>
+    <button class="zu" onclick={onclose} aria-label={tr('Schließen')}>✕</button>
   </header>
 
   {#if modus === 'start'}
@@ -59,16 +60,16 @@
         <button class="knopf status-{s.wert}" class:aktiv={artikel?.status === s.wert} onclick={() => status(s.wert)}>{s.label}</button>
       {/each}
     </div>
-    {#if !artikel}<p class="leise">Ein Tipp auf einen Status legt „{vorschlagName(zutat.name)}“ im Vorrat an.</p>{/if}
+    {#if !artikel}<p class="leise">{tr('Ein Tipp auf einen Status legt „{0}“ im Vorrat an.', vorschlagName(zutat.name))}</p>{/if}
     <div class="weitere">
-      <button class="knopf" onclick={() => (modus = 'zuordnen')}>Anderem Artikel zuordnen …</button>
-      <button class="knopf" onclick={() => (modus = 'neu')}>Neuer Artikel …</button>
+      <button class="knopf" onclick={() => (modus = 'zuordnen')}>{tr('Anderem Artikel zuordnen …')}</button>
+      <button class="knopf" onclick={() => (modus = 'neu')}>{tr('Neuer Artikel …')}</button>
       {#if gelernt}
-        <button class="knopf" onclick={async () => { await zuordnungLoesen(zutat.name); onclose(); }}>Zuordnung lösen</button>
+        <button class="knopf" onclick={async () => { await zuordnungLoesen(zutat.name); onclose(); }}>{tr('Zuordnung lösen')}</button>
       {/if}
     </div>
   {:else if modus === 'zuordnen'}
-    <input type="text" placeholder="Vorrat durchsuchen …" bind:value={suche} />
+    <input type="text" placeholder={tr('Vorrat durchsuchen …')} bind:value={suche} />
     <ul class="liste">
       {#each kandidaten as a (a.id)}
         <li>
@@ -77,15 +78,15 @@
           </button>
         </li>
       {:else}
-        <li class="leise">Keine Treffer</li>
+        <li class="leise">{tr('Keine Treffer')}</li>
       {/each}
     </ul>
-    <button class="knopf" onclick={() => (modus = 'start')}>← Zurück</button>
+    <button class="knopf" onclick={() => (modus = 'start')}>← {tr('Zurück')}</button>
   {:else}
     <label>Name <input type="text" bind:value={neuName} /></label>
-    <label>Kategorie
+    <label>{tr('Kategorie')}
       <select bind:value={neuKategorie}>
-        {#each KATEGORIEN as k (k)}<option value={k}>{k}</option>{/each}
+        {#each KATEGORIEN as k (k)}<option value={k}>{tr(k)}</option>{/each}
       </select>
     </label>
     <div class="status">
@@ -93,7 +94,7 @@
         <button class="knopf status-{s.wert}" onclick={async () => { await neuerArtikel(neuName, s.wert, neuKategorie, zutat.name); onclose(); }}>{s.label}</button>
       {/each}
     </div>
-    <button class="knopf" onclick={() => (modus = 'start')}>← Zurück</button>
+    <button class="knopf" onclick={() => (modus = 'start')}>← {tr('Zurück')}</button>
   {/if}
 </div>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tr } from '@mrt/shared';
   import { store } from '../app.ts';
 
   let {
@@ -39,11 +40,11 @@
 {:else if name && !kaputt}
   <img class={klasse} {src} {alt} loading="lazy" onerror={() => (kaputt = true)} onload={() => onload?.()} />
 {:else}
-  <div class="platzhalter {klasse}" role="img" aria-label="Bild fehlt">
+  <div class="platzhalter {klasse}" role="img" aria-label={name ? tr('Bild fehlt') : alt}>
     <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"
       ><path fill="currentColor" d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm1 2v8.6l3.3-3.3a1 1 0 0 1 1.4 0l2.3 2.3 4.3-4.3a1 1 0 0 1 1.4 0L19 11.6V7H5Zm4 1.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Z" /></svg
     >
-    <span>Bild fehlt</span>
+    {#if name}<span>{tr('Bild fehlt')}</span>{/if}
   </div>
 {/if}
 

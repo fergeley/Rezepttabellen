@@ -57,6 +57,8 @@ export const RezeptSchema = z.object({
       datei: z.string().nullable().optional(),
     })
     .optional(),
+  /** Vorab, ohne Zutaten („Ofen auf 180 °C vorheizen“): volle Zeilen über der Tabelle */
+  vorbereitung: z.array(z.string().min(1)).optional(),
   zutaten: z.array(ZutatSchema).default([]),
   schritte: z.array(SchrittSchema).default([]),
   /** Zeitpunkt der Anlage (ISO), für „neu hinzugefügt“ */

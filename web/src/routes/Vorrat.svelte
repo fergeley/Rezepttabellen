@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale, tr } from '@mrt/shared';
   import { KATEGORIEN, findeArtikel, normalisiere, rateKategorie, vorschlagName, type VorratArtikel, type VorratStatus } from '@mrt/shared';
   import { store } from '../lib/app.ts';
   import { zutatenLaden } from '../lib/rezept-zutaten.ts';
@@ -28,7 +29,7 @@
         else zaehler.set(key, { name, anzahl: 1, zutatName });
       }
     }
-    rezeptZutaten = [...zaehler.values()].sort((a, b) => b.anzahl - a.anzahl || a.name.localeCompare(b.name, 'de'));
+    rezeptZutaten = [...zaehler.values()].sort((a, b) => b.anzahl - a.anzahl || a.name.localeCompare(b.name, locale()));
   })();
 
   const offeneZutaten = $derived(rezeptZutaten.filter((z) => !findeArtikel(z.zutatName, vorrat.artikel)));
@@ -46,7 +47,7 @@
     const reihenfolge = [...KATEGORIEN] as string[];
     return [...map.entries()]
       .sort(([a], [b]) => (reihenfolge.indexOf(a) + 1 || 99) - (reihenfolge.indexOf(b) + 1 || 99))
-      .map(([k, liste]) => ({ kategorie: k, liste: liste.sort((a, b) => a.name.localeCompare(b.name, 'de')) }));
+      .map(([k, liste]) => ({ kategorie: k, liste: liste.sort((a, b) => a.name.localeCompare(b.name, locale())) }));
   });
 
   const zaehler = $derived({
@@ -56,7 +57,7 @@
   });
 
   const NAECHSTER: Record<VorratStatus, VorratStatus> = { da: 'knapp', knapp: 'leer', leer: 'da' };
-  const LABEL: Record<VorratStatus, string> = { da: '✓ da', knapp: '⚠ knapp', leer: '🛒 leer' };
+  const LABEL: Record<VorratStatus, string> = { da: `✓ ${tr('da')}`, knapp: `⚠ ${tr('knapp')}`, leer: `🛒 ${tr('leer')}` };
 
   async function hinzufuegen(e: SubmitEvent) {
     e.preventDefault();
@@ -68,18 +69,18 @@
 </script>
 
 <div class="seite-rand inhalt">
-  <h1>Vorrat</h1>
-  <p class="leise">Was du zu Hause hast. In der <strong>Einkaufsansicht</strong> eines Rezepts siehst du dann sofort, was du noch kaufen musst.</p>
+  <h1>{tr('Vorrat')}</h1>
+  <p class="leise">{tr('Was du zu Hause hast. In der Einkaufsansicht eines Rezepts siehst du dann sofort, was du noch kaufen musst.')}</p>
 
   {#if vorrat.fehler}<div class="fehlerbox">{vorrat.fehler}</div>{/if}
 
   <form class="karte neu" onsubmit={hinzufuegen}>
-    <input type="text" list="zutat-vorschlaege" placeholder="z. B. Kreuzkümmel" bind:value={eingabe} aria-label="Neuer Artikel" />
-    <select bind:value={kategorie} aria-label="Kategorie">
-      <option value="">{vorschlagKategorie} (automatisch)</option>
-      {#each KATEGORIEN as k (k)}<option value={k}>{k}</option>{/each}
+    <input type="text" list="zutat-vorschlaege" placeholder={tr('z. B. Kreuzkümmel')} bind:value={eingabe} aria-label={tr('Neuer Artikel')} />
+    <select bind:value={kategorie} aria-label={tr('Kategorie')}>
+      <option value="">{tr(vorschlagKategorie)} ({tr('automatisch')})</option>
+      {#each KATEGORIEN as k (k)}<option value={k}>{tr(k)}</option>{/each}
     </select>
-    <button class="knopf primaer" type="submit" disabled={!eingabe.trim()}>＋ Hinzufügen</button>
+    <button class="knopf primaer" type="submit" disabled={!eingabe.trim()}>＋ {tr('Hinzufügen')}</button>
     <datalist id="zutat-vorschlaege">
       {#each rezeptZutaten as z (z.name)}<option value={z.name}></option>{/each}
     </datalist>
@@ -87,38 +88,38 @@
 
   <div class="karte">
     <button class="aufklapp" onclick={() => (zeigeAbhaken = !zeigeAbhaken)} aria-expanded={zeigeAbhaken}>
-      <span><strong>Aus Rezepten abhaken</strong> <span class="leise">· {offeneZutaten.length} Zutaten aus deinen Rezepten sind noch nicht im Vorrat</span></span>
+      <span><strong>{tr('Aus Rezepten abhaken')}</strong> <span class="leise">· {tr('{0} Zutaten aus deinen Rezepten sind noch nicht im Vorrat', offeneZutaten.length)}</span></span>
       <span>{zeigeAbhaken ? '▲' : '▼'}</span>
     </button>
     {#if zeigeAbhaken}
-      <p class="leise">Tippe an, was du zu Hause hast. Es wird als „da“ angelegt.</p>
+      <p class="leise">{tr('Tippe an, was du zu Hause hast. Es wird als „da“ angelegt.')}</p>
       <div class="chips">
         {#each offeneZutaten as z (z.name)}
           <button class="chip" onclick={() => neuerArtikel(z.name, 'da', rateKategorie(z.name), z.zutatName)}>
             {z.name}{#if z.anzahl > 1}<span class="anzahl">{z.anzahl}</span>{/if}
           </button>
         {:else}
-          <span class="leise">Alles erfasst 🎉</span>
+          <span class="leise">{tr('Alles erfasst 🎉')}</span>
         {/each}
       </div>
     {/if}
   </div>
 
   <div class="filter">
-    <input type="text" placeholder="Vorrat durchsuchen …" bind:value={suche} aria-label="Suche" />
-    <label class="check"><input type="checkbox" bind:checked={nurFehlend} /> nur knapp/leer</label>
+    <input type="text" placeholder={tr('Vorrat durchsuchen …')} bind:value={suche} aria-label={tr('Suche')} />
+    <label class="check"><input type="checkbox" bind:checked={nurFehlend} /> {tr('nur knapp/leer')}</label>
   </div>
   <p class="leise zaehler">
-    <span class="status-da">✓ {zaehler.da} da</span> · <span class="status-knapp">⚠ {zaehler.knapp} knapp</span> · <span class="status-leer">🛒 {zaehler.leer} leer</span>
+    <span class="status-da">✓ {zaehler.da} {tr('da')}</span> · <span class="status-knapp">⚠ {zaehler.knapp} {tr('knapp')}</span> · <span class="status-leer">🛒 {zaehler.leer} {tr('leer')}</span>
   </p>
 
   {#if vorrat.geladen && vorrat.artikel.length === 0}
-    <p class="leise leer">Noch nichts im Vorrat. Füge oben Artikel hinzu oder hake sie aus deinen Rezepten ab.</p>
+    <p class="leise leer">{tr('Noch nichts im Vorrat. Füge oben Artikel hinzu oder hake sie aus deinen Rezepten ab.')}</p>
   {/if}
 
   {#each gruppen as g (g.kategorie)}
     <section>
-      <h2>{g.kategorie}</h2>
+      <h2>{tr(g.kategorie)}</h2>
       <ul class="artikel">
         {#each g.liste as a (a.id)}
           <li>
@@ -134,16 +135,16 @@
                 onblur={(e) => { umbenennen(a, e.currentTarget.value); bearbeiten = null; }}
               />
             {:else}
-              <button class="name" onclick={() => (bearbeiten = a.id)} title="Umbenennen">{a.name}</button>
+              <button class="name" onclick={() => (bearbeiten = a.id)} title={tr('Umbenennen')}>{a.name}</button>
             {/if}
-            <select value={a.kategorie || 'Sonstiges'} onchange={(e) => setzeKategorie(a, e.currentTarget.value)} aria-label="Kategorie">
-              {#each KATEGORIEN as k (k)}<option value={k}>{k}</option>{/each}
+            <select value={a.kategorie || 'Sonstiges'} onchange={(e) => setzeKategorie(a, e.currentTarget.value)} aria-label={tr('Kategorie')}>
+              {#each KATEGORIEN as k (k)}<option value={k}>{tr(k)}</option>{/each}
             </select>
-            <button class="status-knopf s-{a.status}" onclick={() => setzeStatus(a, NAECHSTER[a.status])} title="Status wechseln">{LABEL[a.status]}</button>
+            <button class="status-knopf s-{a.status}" onclick={() => setzeStatus(a, NAECHSTER[a.status])} title={tr('Status wechseln')}>{LABEL[a.status]}</button>
             {#if loeschKandidat === a.id}
-              <button class="knopf gefahr klein" onclick={() => { loeschen(a); loeschKandidat = null; }}>Löschen?</button>
+              <button class="knopf gefahr klein" onclick={() => { loeschen(a); loeschKandidat = null; }}>{tr('Löschen?')}</button>
             {:else}
-              <button class="x" onclick={() => (loeschKandidat = a.id)} aria-label="{a.name} löschen">✕</button>
+              <button class="x" onclick={() => (loeschKandidat = a.id)} aria-label={tr('{0} löschen', a.name)}>✕</button>
             {/if}
           </li>
         {/each}

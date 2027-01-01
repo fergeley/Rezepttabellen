@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tr } from '@mrt/shared';
   import { zurueckSchliesst } from '../zurueck.ts';
 
   /** „Gekocht?“ – nach dem Kochmodus oder aus dem Menü: Datum heute, optional Sterne und Notiz. */
@@ -19,21 +20,21 @@
 <svelte:window onkeydown={(e) => e.key === 'Escape' && onclose()} />
 
 <div class="hintergrund" role="presentation" onclick={onclose}></div>
-<div class="dialog" role="dialog" aria-modal="true" aria-label="Gekocht eintragen">
+<div class="dialog" role="dialog" aria-modal="true" aria-label={tr('Gekocht eintragen')}>
   <form onsubmit={absenden}>
     <header>
-      <strong>Heute gekocht: {titel}</strong>
-      <button type="button" class="zu" onclick={onclose} aria-label="Schließen">✕</button>
+      <strong>{tr('Heute gekocht')}: {titel}</strong>
+      <button type="button" class="zu" onclick={onclose} aria-label={tr('Schließen')}>✕</button>
     </header>
-    <div class="sterne" role="group" aria-label="Bewertung (optional)">
+    <div class="sterne" role="group" aria-label={tr('Bewertung (optional)')}>
       {#each [1, 2, 3, 4, 5] as n (n)}
-        <button type="button" class:an={(bewertung ?? 0) >= n} onclick={() => (bewertung = bewertung === n ? undefined : n)} aria-label="{n} Sterne" aria-pressed={bewertung === n}>★</button>
+        <button type="button" class:an={(bewertung ?? 0) >= n} onclick={() => (bewertung = bewertung === n ? undefined : n)} aria-label={tr('{0} Sterne', n)} aria-pressed={bewertung === n}>★</button>
       {/each}
     </div>
-    <input type="text" bind:value={notiz} placeholder="Notiz (optional), z. B. „mehr Chili“" aria-label="Notiz" />
+    <input type="text" bind:value={notiz} placeholder={tr('Notiz (optional), z. B. „mehr Chili“')} aria-label={tr('Notiz')} />
     <div class="knoepfe">
-      <button type="button" class="knopf" onclick={onclose}>Nicht eintragen</button>
-      <button type="submit" class="knopf primaer">✓ Eintragen</button>
+      <button type="button" class="knopf" onclick={onclose}>{tr('Nicht eintragen')}</button>
+      <button type="submit" class="knopf primaer">✓ {tr('Eintragen')}</button>
     </div>
   </form>
 </div>

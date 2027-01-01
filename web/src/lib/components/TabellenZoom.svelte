@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tr } from '@mrt/shared';
   import { flushSync, type Snippet } from 'svelte';
 
   // Querscroll-Bereich für die Rezepttabelle mit Zoom: zwei Finger (wie bei PDF/Karte),
@@ -89,8 +90,8 @@
     <button
       class="zoom-knopf"
       onclick={() => (zoom = eingepasst ? 1 : fit)}
-      title={eingepasst ? 'Normale Größe' : 'Ganze Tabelle zeigen'}
-    >{eingepasst ? '1:1' : '⤢ Ganz'}</button>
+      title={eingepasst ? tr('Normale Größe') : tr('Ganze Tabelle zeigen')}
+    >{eingepasst ? '1:1' : `⤢ ${tr('Ganz')}`}</button>
   {/if}
 </div>
 

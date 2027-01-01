@@ -15,6 +15,7 @@
 </script>
 
 <script lang="ts">
+  import { locale, tr } from '@mrt/shared';
   import type { RezeptInfo } from '@mrt/shared';
   import { ERNAEHRUNG, einkaufStatus, ernaehrungVon, kuehlschrankTreffer, passtErnaehrung, vorschlagName } from '@mrt/shared';
   import { SORTIERUNGEN, type Sortierung, type UebersichtModus } from '../lib/einstellungen.ts';
@@ -25,7 +26,7 @@
   import RezeptDetails from '../lib/components/RezeptDetails.svelte';
   import RezeptDiscover from '../lib/components/RezeptDiscover.svelte';
   import ZutatVorschlagFeld from '../lib/components/ZutatVorschlagFeld.svelte';
-  import { store, istApp } from '../lib/app.ts';
+  import { store, istApp, nurLesen } from '../lib/app.ts';
   import { scrollWiederherstellen } from '../lib/router.svelte.ts';
   import { tick } from 'svelte';
   import { bekannteZutaten, zutatenLaden } from '../lib/rezept-zutaten.ts';
@@ -60,7 +61,7 @@
   const ZEITEN = [30, 45, 60];
   const ICON: Record<Ernaehrung, string> = { Vegan: '🌱', Vegetarisch: '🥕', Pescetarisch: '🐟', Fleisch: '🍖' };
 
-  const vorschlaege = $derived([...new Set([...zutaten.values()].flat().map(vorschlagName))].sort((a, b) => a.localeCompare(b, 'de')));
+  const vorschlaege = $derived([...new Set([...zutaten.values()].flat().map(vorschlagName))].sort((a, b) => a.localeCompare(b, locale())));
   const filterAktiv = $derived(!!(filter.suche.trim() || filter.ernaehrung || filter.maxMin || filter.favoriten));
   const favoritIds = $derived(new Set(favoriten.eintraege.map((f) => f.id)));
   const zuletzt = $derived(zuletztGekocht());
@@ -71,7 +72,7 @@
   }
   const passtFavorit = (r: RezeptInfo) => !filter.favoriten || favoritIds.has(r.id);
   function sortiert(liste: RezeptInfo[]): RezeptInfo[] {
-    const titel = (a: RezeptInfo, b: RezeptInfo) => a.titel.localeCompare(b.titel, 'de');
+    const titel = (a: RezeptInfo, b: RezeptInfo) => a.titel.localeCompare(b.titel, locale());
     const z = (r: RezeptInfo) => zuletzt.get(r.id) ?? '';
     switch (sortierung) {
       case 'neu':
@@ -143,9 +144,9 @@
   let darstellung = $state<UebersichtModus>(einstellungen.uebersicht);
   let sucheOffen = $state(false);
   const DARSTELLUNGEN: { wert: UebersichtModus; icon: string; label: string }[] = [
-    { wert: 'kacheln', icon: '▦', label: 'Kacheln' },
-    { wert: 'details', icon: '☰', label: 'Details' },
-    { wert: 'discover', icon: '▶', label: 'Discover' },
+    { wert: 'kacheln', icon: '▦', label: tr('Kacheln') },
+    { wert: 'details', icon: '☰', label: tr('Details') },
+    { wert: 'discover', icon: '▶', label: tr('Discover') },
   ];
   function darstellungWechseln(d: UebersichtModus) {
     darstellung = d;
@@ -183,11 +184,11 @@
 <div class="seite-rand" class:discover>
   <div class="filter">
     <div class="werkzeuge">
-      <div class="umschalter" role="group" aria-label="Modus">
-        <button class:aktiv={filter.modus === 'suche'} onclick={() => (filter.modus === 'suche' && discover ? (sucheOffen = !sucheOffen) : (filter.modus = 'suche'))}>🔍 Suchen</button>
-        <button class:aktiv={filter.modus === 'kuehlschrank'} onclick={() => (filter.modus = 'kuehlschrank')}>🧊 Kühlschrank</button>
+      <div class="umschalter" role="group" aria-label={tr('Modus')}>
+        <button class:aktiv={filter.modus === 'suche'} onclick={() => (filter.modus === 'suche' && discover ? (sucheOffen = !sucheOffen) : (filter.modus = 'suche'))}>🔍 {tr('Suchen')}</button>
+        <button class:aktiv={filter.modus === 'kuehlschrank'} onclick={() => (filter.modus = 'kuehlschrank')}>🧊 {tr('Kühlschrank')}</button>
       </div>
-      <div class="umschalter" role="group" aria-label="Darstellung">
+      <div class="umschalter" role="group" aria-label={tr('Darstellung')}>
         {#each DARSTELLUNGEN as d (d.wert)}
           <button class:aktiv={darstellung === d.wert} onclick={() => darstellungWechseln(d.wert)} aria-label={d.label} title={d.label}>{d.icon}</button>
         {/each}
@@ -196,10 +197,10 @@
 
     {#if filter.modus === 'suche'}
       {#if !discover || sucheOffen || filter.suche}
-        <input type="text" placeholder="Rezepte oder Zutaten suchen …" bind:value={filter.suche} aria-label="Suche" />
+        <input type="text" placeholder={tr('Rezepte oder Zutaten suchen …')} bind:value={filter.suche} aria-label={tr('Suche')} />
       {/if}
     {:else}
-      <p class="hinweis">Was hast du da? Ich suche Rezepte, in denen das vorkommt.</p>
+      <p class="hinweis">{tr('Was hast du da? Ich suche Rezepte, in denen das vorkommt.')}</p>
       <form
         class="eingabe"
         onsubmit={(e) => {
@@ -211,8 +212,8 @@
           bind:value={eingabe}
           {vorschlaege}
           ausschliessen={filter.kuehlschrank}
-          placeholder="z. B. Paprika, Karotten …"
-          label="Zutat hinzufügen"
+          placeholder={tr('z. B. Paprika, Karotten …')}
+          label={tr('Zutat hinzufügen')}
           oninput={() => eingabe.includes(',') && hinzufuegen()}
           onwaehlen={(v) => hinzufuegen(v)}
         />
@@ -222,38 +223,38 @@
         {#each filter.kuehlschrank as k (k)}
           <span class="chip-kuehl">
             {k}
-            <button aria-label="{k} entfernen" onclick={() => kuehlSetzen(filter.kuehlschrank.filter((x) => x !== k))}>×</button>
+            <button aria-label={tr('{0} entfernen', k)} onclick={() => kuehlSetzen(filter.kuehlschrank.filter((x) => x !== k))}>×</button>
           </span>
         {/each}
         {#if vorrat.artikel.length}
-          <button class="tag klickbar" onclick={ausVorrat} title="Artikel der Kategorien Kühlschrank und Frisch, die da oder knapp sind">＋ aus Vorrat</button>
+          <button class="tag klickbar" onclick={ausVorrat} title={tr('Artikel der Kategorien Kühlschrank und Frisch, die da oder knapp sind')}>＋ {tr('aus Vorrat')}</button>
         {/if}
         {#if filter.kuehlschrank.length}
-          <button class="tag klickbar" onclick={() => kuehlSetzen([])}>leeren</button>
+          <button class="tag klickbar" onclick={() => kuehlSetzen([])}>{tr('leeren')}</button>
         {/if}
       </div>
       {#if filter.kuehlschrank.length > 1}
-        <div class="umschalter klein" role="group" aria-label="Verknüpfung">
-          <button class:aktiv={filter.alle} onclick={() => (filter.alle = true)}>alle müssen drin sein</button>
-          <button class:aktiv={!filter.alle} onclick={() => (filter.alle = false)}>mindestens eine</button>
+        <div class="umschalter klein" role="group" aria-label={tr('Verknüpfung')}>
+          <button class:aktiv={filter.alle} onclick={() => (filter.alle = true)}>{tr('alle müssen drin sein')}</button>
+          <button class:aktiv={!filter.alle} onclick={() => (filter.alle = false)}>{tr('mindestens eine')}</button>
         </div>
       {/if}
     {/if}
 
-    <div class="chips" role="group" aria-label="Filter">
+    <div class="chips" role="group" aria-label={tr('Filter')}>
       {#if filter.modus === 'suche' && !discover}
         <label class="sortierung tag">
           <span aria-hidden="true">↕</span>
-          <select value={sortierung} onchange={(e) => sortierungWechseln(e.currentTarget.value as Sortierung)} aria-label="Sortierung">
-            {#each Object.entries(SORTIERUNGEN) as [wert, label] (wert)}<option value={wert}>{label}</option>{/each}
+          <select value={sortierung} onchange={(e) => sortierungWechseln(e.currentTarget.value as Sortierung)} aria-label={tr('Sortierung')}>
+            {#each Object.entries(SORTIERUNGEN) as [wert, label] (wert)}<option value={wert}>{tr(label)}</option>{/each}
           </select>
         </label>
       {/if}
       {#if favoriten.eintraege.length || filter.favoriten}
-        <button class="tag klickbar" class:aktiv={filter.favoriten} onclick={() => (filter.favoriten = !filter.favoriten)}>★ Favoriten</button>
+        <button class="tag klickbar" class:aktiv={filter.favoriten} onclick={() => (filter.favoriten = !filter.favoriten)}>★ {tr('Favoriten')}</button>
       {/if}
       {#each ERNAEHRUNG as e (e)}
-        <button class="tag klickbar" class:aktiv={filter.ernaehrung === e} onclick={() => (filter.ernaehrung = filter.ernaehrung === e ? '' : e)}>{ICON[e]} {e}</button>
+        <button class="tag klickbar" class:aktiv={filter.ernaehrung === e} onclick={() => (filter.ernaehrung = filter.ernaehrung === e ? '' : e)}>{ICON[e]} {tr(e)}</button>
       {/each}
       {#if filter.modus === 'suche'}
         <span class="trenner" aria-hidden="true"></span>
@@ -266,30 +267,30 @@
     {#if filter.modus === 'suche'}
       {#if filterAktiv && geladen}
         <p class="anzahl">
-          {gefiltert.length} von {rezepte.length} Rezepten
-          <button class="link" onclick={zuruecksetzen}>Filter zurücksetzen</button>
+          {tr('{0} von {1} Rezepten', gefiltert.length, rezepte.length)}
+          <button class="link" onclick={zuruecksetzen}>{tr('Filter zurücksetzen')}</button>
         </p>
       {/if}
     {/if}
   </div>
 
   {#if fehler}
-    <div class="fehlerbox">Rezepte konnten nicht geladen werden: {fehler}</div>
+    <div class="fehlerbox">{tr('Rezepte konnten nicht geladen werden')}: {fehler}</div>
   {:else if geladen && rezepte.length === 0}
     <div class="leer">
-      <p>Noch keine Rezepte vorhanden.</p>
-      {#if istApp}<p><a class="knopf primaer" href="#/einstellungen">Mit Server synchronisieren</a></p>{/if}
-      <p><a class="knopf" href="#/neu">Erstes Rezept anlegen</a></p>
+      <p>{tr('Noch keine Rezepte vorhanden.')}</p>
+      {#if istApp}<p><a class="knopf primaer" href="#/einstellungen">{tr('Mit Server synchronisieren')}</a></p>{/if}
+      {#if !nurLesen}<p><a class="knopf" href="#/neu">{tr('Erstes Rezept anlegen')}</a></p>{/if}
     </div>
   {:else if geladen && filter.modus === 'kuehlschrank' && !filter.kuehlschrank.length}
-    <div class="leer"><p>Füge oben hinzu, was im Kühlschrank liegt.</p></div>
+    <div class="leer"><p>{tr('Füge oben hinzu, was im Kühlschrank liegt.')}</p></div>
   {:else if geladen && eintraege.length === 0}
     <div class="leer">
       {#if filter.modus === 'kuehlschrank' && filter.alle && filter.kuehlschrank.length > 1}
-        <p>Kein Rezept enthält alles davon.</p>
-        <p><button class="knopf" onclick={() => (filter.alle = false)}>Rezepte mit mindestens einer Zutat zeigen</button></p>
+        <p>{tr('Kein Rezept enthält alles davon.')}</p>
+        <p><button class="knopf" onclick={() => (filter.alle = false)}>{tr('Rezepte mit mindestens einer Zutat zeigen')}</button></p>
       {:else}
-        <p>Nichts gefunden.</p>
+        <p>{tr('Nichts gefunden.')}</p>
       {/if}
     </div>
   {/if}

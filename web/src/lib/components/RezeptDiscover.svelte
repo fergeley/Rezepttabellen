@@ -6,6 +6,7 @@
 </script>
 
 <script lang="ts">
+  import { tr } from '@mrt/shared';
   import { untrack } from 'svelte';
   import { ernaehrungVon, formatDauer, gruppenText } from '@mrt/shared';
   import { ERNAEHRUNG_ICON, eintragHref, zutatenWort } from '../uebersicht.ts';
@@ -69,18 +70,18 @@
     <a class="seite" href={eintragHref(e.r, e.varianten)}>
       <div class="bild"><Bild rezept={e.r} name={e.r.bild} breite={1200} alt={e.r.titel} /></div>
       <div class="text">
-        <h2>{#if e.favorit}<span class="stern" aria-label="Favorit">★</span>{' '}{/if}{#if e.varianten && e.r.variante}{e.r.variante.gruppe}{:else}{e.r.titel}{/if}</h2>
+        <h2>{#if e.favorit}<span class="stern" aria-label={tr('Favorit')}>★</span>{' '}{/if}{#if e.varianten && e.r.variante}{e.r.variante.gruppe}{:else}{e.r.titel}{/if}</h2>
         {#if e.varianten && e.varianten > 1}<p class="unter">{gruppenText(e.r, e.varianten)}</p>
         {:else if e.r.untertitel}<p class="unter">{e.r.untertitel}</p>{/if}
         <p class="meta">
-          {#if form}<span>{ERNAEHRUNG_ICON[form]} {form}</span>{/if}
+          {#if form}<span>{ERNAEHRUNG_ICON[form]} {tr(form)}</span>{/if}
           {#if e.r.gesamtMin}<span>⏱ {formatDauer(e.r.gesamtMin)}</span>{/if}
           {#if e.k}<span>✓ {e.k.treffer.map((t) => t.begriff).join(', ')}</span>{/if}
           {#if fehlt}
-            {#if fehlt.length === 0}<span>✓ alles da</span>{:else}<span>🛒 noch {fehlt.length} {zutatenWort(fehlt.length)}</span>{/if}
+            {#if fehlt.length === 0}<span>✓ {tr('alles da')}</span>{:else}<span>🛒 {tr('noch {0} kaufen', `${fehlt.length} ${zutatenWort(fehlt.length)}`)}</span>{/if}
           {/if}
         </p>
-        {#if i === 0}<p class="hinweis" aria-hidden="true">↑ wischen für mehr</p>{/if}
+        {#if i === 0}<p class="hinweis" aria-hidden="true">↑ {tr('wischen für mehr')}</p>{/if}
       </div>
     </a>
   {/each}

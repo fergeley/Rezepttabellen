@@ -12,3 +12,4 @@ export * from './als-text.ts';
 export * from './zeiten.ts';
 export * from './zutat-zeile.ts';
 export * from './varianten.ts';
+export * from './sprache.ts';

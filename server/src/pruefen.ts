@@ -21,12 +21,11 @@ for (const o of ordner) {
   const unbenutzt = r.zutaten.filter((z) => !r.schritte.some((s) => s.nimmt.includes(z.id))).map((z) => z.id);
   const l = berechneLayout(r);
   const warn = [
-    ...(r.bilder.length === 0 ? ['kein Bild'] : []),
     ...(fehlend.length ? [`Bild fehlt: ${fehlend.join(', ')}`] : []),
     ...(unbenutzt.length ? [`unbenutzte Zutaten: ${unbenutzt.join(', ')}`] : []),
     ...(ernaehrungVon(r.tags) ? [] : ['kein Ernährungs-Tag (Vegan, Vegetarisch, Pescetarisch oder Fleisch)']),
   ];
-  if (fehlend.length || r.bilder.length === 0) fehler++;
+  if (fehlend.length) fehler++;
   console.log(`${warn.length ? '⚠' : '✓'} ${path.basename(dir)} – ${r.zutaten.length} Zutaten, ${r.schritte.length} Schritte, ${l.schrittSpalten} Spalten${warn.length ? '\n   ' + warn.join('\n   ') : ''}`);
 }
 process.exit(fehler ? 1 : 0);

@@ -11,6 +11,7 @@
     "dev:server": "npm -w server run dev",
     "dev:web": "npm -w web run dev",
     "build": "npm -w web run build",
+    "build:webseite": "npm -w web run build -- --mode webseite",
     "start": "npm -w server run start",
     "test": "vitest run",
     "check": "tsc -p shared && npm -w web run check && tsc -p server",

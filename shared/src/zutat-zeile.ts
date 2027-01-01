@@ -15,15 +15,18 @@ const EINHEIT_ALIAS: [RegExp, Einheit][] = [
   [/^(?:kilogramm|kilo|kg)$/i, 'kg'],
   [/^(?:tbsp|tablespoons?)$/i, 'EL'],
   [/^(?:tsp|teaspoons?)$/i, 'TL'],
+  [/^(?:cups?)$/i, 'Tasse'],
+  [/^(?:ounces?|oz)$/i, 'oz'],
+  [/^(?:pounds?|lbs?)$/i, 'lb'],
   [/^(?:cloves?)$/i, 'Zehe'],
   [/^(?:cans?|tins?)$/i, 'Dose'],
   [/^(?:pinch(?:es)?)$/i, 'Prise'],
   [/^(?:bunch(?:es)?)$/i, 'Bund'],
   [/^(?:slices?)$/i, 'Scheibe'],
   [/^(?:packs?|packets?)$/i, 'Packung'],
-  [/^(?:gramm|gr|g)$/i, 'g'],
-  [/^(?:milliliter|ml)$/i, 'ml'],
-  [/^(?:liter|l|ltr)$/i, 'l'],
+  [/^(?:gramm|grams?|gr|g)$/i, 'g'],
+  [/^(?:milliliters?|millilitres?|ml)$/i, 'ml'],
+  [/^(?:liters?|litres?|l|ltr)$/i, 'l'],
   [/^(?:centiliter|cl)$/i, 'ml'], // ×10, siehe unten
   [/^(?:esslöffel|essl|el|eßl)$/i, 'EL'],
   [/^(?:teelöffel|teel|tl)$/i, 'TL'],
@@ -49,7 +52,7 @@ function zahl(text: string): number | null {
 }
 
 const ZAHL = String.raw`\d+\s+\d+\/\d+|\d+\/\d+|\d+\s*[½¼¾⅓⅔⅛]|[½¼¾⅓⅔⅛]|\d+(?:[.,]\d+)?`;
-const ANFANG = new RegExp(String.raw`^(?:ca\.?\s*|etwa\s+)?(${ZAHL})(?:\s*(?:-|–|bis)\s*(?:${ZAHL}))?\s*(.*)$`, 'i');
+const ANFANG = new RegExp(String.raw`^(?:ca\.?\s*|etwa\s+)?(${ZAHL})(?:\s*(?:-|–|bis|to)\s*(?:${ZAHL}))?\s*(.*)$`, 'i');
 
 export function zutatAusZeile(zeile: string): ZutatTeile {
   let rest = zeile.replace(/\s+/g, ' ').trim();

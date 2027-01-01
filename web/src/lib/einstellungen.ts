@@ -36,10 +36,11 @@ export const einstellungen = {
   set passwort(v: string) {
     schreiben('passwort', v);
   },
-  /** Rezeptdarstellung; ohne eigene Wahl immer die Tabelle */
+  /** Rezeptdarstellung; ohne eigene Wahl die Tabelle, auf schmalen Bildschirmen die Schritte */
   get ansicht(): Ansicht {
     const v = lesen('rezeptansicht');
-    return v === 'schritte' || v === 'liste' ? v : 'tabelle';
+    if (v === 'schritte' || v === 'liste' || v === 'tabelle') return v;
+    return window.innerWidth < 600 ? 'schritte' : 'tabelle';
   },
   set ansicht(v: Ansicht) {
     schreiben('rezeptansicht', v);

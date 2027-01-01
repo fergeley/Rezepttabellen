@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-webseite/
 # Rezepte & Vorrat liegen außerhalb des Repos (~/Rezepte), siehe README
 data/
 *.log

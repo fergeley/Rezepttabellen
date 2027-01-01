@@ -1,3 +1,4 @@
+import { tr } from '@mrt/shared';
 import type { Rezept } from '@mrt/shared';
 import { istApp, TeilenEmpfang } from './app.ts';
 import { einstellungen } from './einstellungen.ts';
@@ -13,14 +14,14 @@ export interface ImportErgebnis {
 /** Rezept von einer Webseite holen – der Server lädt und liest die Seite (in der App: der eingestellte Server). */
 export async function vonWebseite(url: string): Promise<ImportErgebnis> {
   const basis = istApp ? einstellungen.serverUrl : '';
-  if (istApp && !basis) throw new Error('Für den Import muss in „Sync“ ein Server eingetragen sein.');
+  if (istApp && !basis) throw new Error(tr('Für den Import muss in „Sync“ ein Server eingetragen sein.'));
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (einstellungen.passwort) headers['X-App-Passwort'] = einstellungen.passwort;
   let res: Response;
   try {
     res = await fetch(`${basis}/api/import`, { method: 'POST', headers, body: JSON.stringify({ url }) });
   } catch {
-    throw new Error('Server nicht erreichbar – der Import geht nur im Heimnetz.');
+    throw new Error(tr('Server nicht erreichbar – der Import geht nur im Heimnetz.'));
   }
   const daten = await res.json().catch(() => null);
   if (!res.ok) throw new Error(daten?.fehler ?? res.statusText);

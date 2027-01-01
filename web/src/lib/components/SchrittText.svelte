@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tr } from '@mrt/shared';
   import { findeZeiten } from '@mrt/shared';
   import { timerStarten } from '../timer.svelte.ts';
 
@@ -14,7 +15,7 @@
         e.stopPropagation();
         timerStarten(titel, t.sekunden!);
       }}
-      title="Timer starten">⏱ {t.text}</button
+      title={tr('Timer starten')}>⏱ {t.text}</button
     >{:else}{t.text}{/if}{/each}
 
 <style>

@@ -1,3 +1,5 @@
+import { locale, sprache, tr } from './sprache.ts';
+
 export const EINHEITEN = [
   'g',
   'kg',
@@ -13,37 +15,63 @@ export const EINHEITEN = [
   'Packung',
   'Becher',
   'Scheibe',
+  // US-Maße; werden nie automatisch umgerechnet
+  'Tasse',
+  'oz',
+  'lb',
   'nach Geschmack',
 ] as const;
 
 export type Einheit = (typeof EINHEITEN)[number];
 
 /** Einheiten, bei denen Brüche (½, ¼ …) natürlicher sind als Dezimalzahlen. */
-const BRUCH_EINHEITEN = new Set<string>(['EL', 'TL', 'Stück', 'Zehe', 'Bund', 'Dose', 'Packung', 'Becher', 'Scheibe', 'Prise']);
+const BRUCH_EINHEITEN = new Set<string>(['EL', 'TL', 'Stück', 'Zehe', 'Bund', 'Dose', 'Packung', 'Becher', 'Scheibe', 'Prise', 'Tasse', 'oz', 'lb']);
 
 const BRUECHE: [number, string][] = [
+  [0.125, '⅛'],
   [0.25, '¼'],
   [1 / 3, '⅓'],
+  [0.375, '⅜'],
   [0.5, '½'],
   [2 / 3, '⅔'],
   [0.75, '¾'],
 ];
 
-const PLURAL: Record<string, string> = { Zehe: 'Zehen', Dose: 'Dosen', Packung: 'Packungen', Scheibe: 'Scheiben', Prise: 'Prisen' };
+const PLURAL: Record<string, string> = { Zehe: 'Zehen', Dose: 'Dosen', Packung: 'Packungen', Scheibe: 'Scheiben', Prise: 'Prisen', Tasse: 'Tassen' };
+
+const EINHEIT_EN: Record<string, [string, string]> = {
+  EL: ['tbsp', 'tbsp'],
+  TL: ['tsp', 'tsp'],
+  Prise: ['pinch', 'pinches'],
+  Stück: ['piece', 'pieces'],
+  Zehe: ['clove', 'cloves'],
+  Bund: ['bunch', 'bunches'],
+  Dose: ['can', 'cans'],
+  Packung: ['pack', 'packs'],
+  Becher: ['tub', 'tubs'],
+  Scheibe: ['slice', 'slices'],
+  Tasse: ['cup', 'cups'],
+  'nach Geschmack': ['to taste', 'to taste'],
+};
+
+/** Anzeigename einer Einheit in der eingestellten Sprache (gespeichert wird immer der deutsche). */
+export function einheitName(einheit: string, menge = 1): string {
+  if (sprache() === 'en') return EINHEIT_EN[einheit]?.[menge > 1 ? 1 : 0] ?? einheit;
+  return menge > 1 && PLURAL[einheit] ? PLURAL[einheit] : einheit;
+}
 
 export function formatMenge(menge: number | null | undefined, einheit?: string): string {
-  if (einheit === 'nach Geschmack' || menge == null) return einheit === 'nach Geschmack' ? 'n. B.' : '';
+  if (einheit === 'nach Geschmack' || menge == null) return einheit === 'nach Geschmack' ? tr('n. B.') : '';
   let zahl: string;
   const ganz = Math.floor(menge);
   const rest = menge - ganz;
   const bruch = BRUCH_EINHEITEN.has(einheit ?? 'Stück') ? BRUECHE.find(([w]) => Math.abs(w - rest) < 0.01) : undefined;
   if (rest < 0.001) zahl = String(ganz);
   else if (bruch) zahl = (ganz ? `${ganz} ` : '') + bruch[1];
-  else zahl = menge.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+  else zahl = menge.toLocaleString(locale(), { maximumFractionDigits: 2 });
 
   if (!einheit || einheit === 'Stück') return zahl;
-  const e = menge > 1 && PLURAL[einheit] ? PLURAL[einheit] : einheit;
-  return `${zahl} ${e}`;
+  return `${zahl} ${einheitName(einheit, menge)}`;
 }
 
 export function formatDauer(min?: number): string {

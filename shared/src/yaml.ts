@@ -12,7 +12,7 @@ export function leseRezeptYaml(text: string): PruefErgebnis {
 }
 
 const SCHLUESSEL_REIHENFOLGE = [
-  'id', 'titel', 'untertitel', 'variante', 'portionen', 'zeit', 'tags', 'bilder', 'quelle', 'video', 'zutaten', 'schritte', 'erstellt', 'geaendert',
+  'id', 'titel', 'untertitel', 'variante', 'portionen', 'zeit', 'tags', 'bilder', 'quelle', 'video', 'vorbereitung', 'zutaten', 'schritte', 'erstellt', 'geaendert',
 ];
 
 /** Schreibt ein Rezept als gut lesbares YAML (Zutaten einzeilig, Schritte als Block). */

@@ -1,8 +1,9 @@
 <script lang="ts">
+  import { locale, tr } from '@mrt/shared';
   import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
   import { SvelteSet } from 'svelte/reactivity';
-  import { formatDauer, formatMenge, skaliereMenge, berechneLayout, ernaehrungVon, rezeptAlsText, type Ernaehrung, type Rezept } from '@mrt/shared';
-  import { store, istApp } from '../lib/app.ts';
+  import { formatDauer, formatMenge, skaliereHinweis, skaliereMenge, berechneLayout, ernaehrungVon, rezeptAlsText, type Ernaehrung, type Rezept } from '@mrt/shared';
+  import { store, istApp, nurLesen } from '../lib/app.ts';
   import { zurueckZu } from '../lib/router.svelte.ts';
   import { einstellungen, type Ansicht } from '../lib/einstellungen.ts';
   import { zurueckSchliesst } from '../lib/zurueck.ts';
@@ -78,7 +79,7 @@
     if (!r || !zutaten.length) return;
     menueOffen = false;
     const n = await aufDieListe(r.titel, zutaten, faktor);
-    zeigeMeldung(`${n} ${n === 1 ? 'Zutat' : 'Zutaten'} auf der Einkaufsliste`, { href: '#/einkauf', text: 'Liste' });
+    zeigeMeldung(tr(n === 1 ? '{0} Zutat auf der Einkaufsliste' : '{0} Zutaten auf der Einkaufsliste', n), { href: '#/einkauf', text: tr('Liste') });
   }
   /** Ohne Vorrat: alles außer „nach Geschmack“; mit Vorrat: was fehlt */
   const fehlendeZutaten = () =>
@@ -87,7 +88,7 @@
   function rezeptTeilen(nurZutaten: boolean) {
     if (!r || !daten) return;
     menueOffen = false;
-    const basis = istApp ? einstellungen.serverUrl : location.origin;
+    const basis = istApp ? einstellungen.serverUrl : nurLesen ? '' : location.origin;
     const link = basis ? `${basis}/#/rezept/${encodeURIComponent(daten.id)}` : undefined;
     void teilen(r.titel, rezeptAlsText(r, { faktor, nurZutaten, link }));
   }
@@ -96,7 +97,7 @@
     void gekocht.loeschen([g]);
   }
 
-  const anzahl = (x: number) => x.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+  const anzahl = (x: number) => x.toLocaleString(locale(), { maximumFractionDigits: 1 });
   const portionen = $derived(r?.portionen ? r.portionen * faktor : null);
   function portionenAendern(d: 1 | -1) {
     if (!r?.portionen || !portionen) return;
@@ -137,7 +138,7 @@
       await store.speichern(neu, daten.notizen, medien, daten.rev);
       await laden();
     } catch (e) {
-      fehler = `Speichern fehlgeschlagen: ${(e as Error).message}`;
+      fehler = tr('Speichern fehlgeschlagen: {0}', (e as Error).message);
     } finally {
       speichert = '';
     }
@@ -148,17 +149,17 @@
     const name = freierBildname([...r.bilder, ...daten.medien.map((m) => m.name)], blob);
     // nur Bilder behalten, die es wirklich gibt – sonst blockiert ein toter Eintrag das neue Hauptbild
     const bilder = [...vorhandeneBilder, name];
-    await rezeptSpeichern({ ...$state.snapshot(r), bilder }, { [name]: blob }, 'Foto wird gespeichert …');
+    await rezeptSpeichern({ ...$state.snapshot(r), bilder }, { [name]: blob }, tr('Foto wird gespeichert …'));
     aktivesBild = bilder.length - 1;
   }
 
   async function fotoAufnehmen() {
     if (!istApp) return fotoInput?.click();
     try {
-      const foto = await Camera.getPhoto({ source: CameraSource.Prompt, resultType: CameraResultType.Uri, quality: 85, width: 2000, promptLabelHeader: 'Foto hinzufügen', promptLabelPhoto: 'Aus der Galerie', promptLabelPicture: 'Foto aufnehmen', promptLabelCancel: 'Abbrechen' });
+      const foto = await Camera.getPhoto({ source: CameraSource.Prompt, resultType: CameraResultType.Uri, quality: 85, width: 2000, promptLabelHeader: tr('Foto hinzufügen'), promptLabelPhoto: tr('Aus der Galerie'), promptLabelPicture: tr('Foto aufnehmen'), promptLabelCancel: tr('Abbrechen') });
       if (foto.webPath) await bildHinzufuegen(await (await fetch(foto.webPath)).blob());
     } catch (e) {
-      if (!/cancel/i.test((e as Error)?.message ?? '')) fehler = `Kamera: ${(e as Error).message}`;
+      if (!/cancel/i.test((e as Error)?.message ?? '')) fehler = `${tr('Kamera')}: ${(e as Error).message}`;
     }
   }
 
@@ -172,7 +173,7 @@
   async function alsHauptbild(i: number) {
     if (!r) return;
     const name = vorhandeneBilder[i];
-    await rezeptSpeichern({ ...$state.snapshot(r), bilder: [name, ...r.bilder.filter((b) => b !== name)] }, {}, 'Hauptbild wird gesetzt …');
+    await rezeptSpeichern({ ...$state.snapshot(r), bilder: [name, ...r.bilder.filter((b) => b !== name)] }, {}, tr('Hauptbild wird gesetzt …'));
     aktivesBild = 0;
   }
 
@@ -234,7 +235,7 @@
     titel={r.titel}
     oneintragen={(b, n) => {
       void gekochtEintragen(id, b, n);
-      zeigeMeldung('Im Kochverlauf eingetragen');
+      zeigeMeldung(tr('Im Kochverlauf eingetragen'));
     }}
     onclose={() => (gekochtFragen = false)}
   />
@@ -249,7 +250,7 @@
 
   {#if daten && !r}
     <div class="fehlerbox">
-      <strong>rezept.yaml enthält Fehler</strong> (Ordner <code>{daten.slug}</code>):
+      <strong>{tr('rezept.yaml enthält Fehler')}</strong> ({tr('Ordner')} <code>{daten.slug}</code>):
       <ul>{#each daten.fehler ?? [] as f (f)}<li>{f}</li>{/each}</ul>
     </div>
   {/if}
@@ -257,16 +258,16 @@
   {#if daten && r}
     <article>
       <div class="held">
-        <div class="hauptbild">
+        {#if vorhandeneBilder.length}<div class="hauptbild">
           <Bild rezept={daten} name={vorhandeneBilder[aktivesBild]} breite={1600} alt={r.titel} ganz />
-          {#if aktivesBild > 0 && vorhandeneBilder[aktivesBild]}
-            <button class="knopf hauptbild-knopf nicht-drucken" onclick={() => alsHauptbild(aktivesBild)} disabled={!!speichert}>★ Als Hauptbild</button>
+          {#if !nurLesen && aktivesBild > 0 && vorhandeneBilder[aktivesBild]}
+            <button class="knopf hauptbild-knopf nicht-drucken" onclick={() => alsHauptbild(aktivesBild)} disabled={!!speichert}>★ {tr('Als Hauptbild')}</button>
           {/if}
-        </div>
+        </div>{/if}
         {#if vorhandeneBilder.length > 1}
           <div class="vorschau">
             {#each vorhandeneBilder as b, i (b)}
-              <button class:aktiv={i === aktivesBild} onclick={() => (aktivesBild = i)} aria-label="Bild {i + 1}">
+              <button class:aktiv={i === aktivesBild} onclick={() => (aktivesBild = i)} aria-label={tr('Bild {0}', i + 1)}>
                 <Bild rezept={daten} name={b} breite={200} />
               </button>
             {/each}
@@ -277,7 +278,7 @@
       <header class="titel">
         <div class="titelzeile">
           <h1>{r.titel}</h1>
-          <button class="stern nicht-drucken" class:an={favorit} onclick={() => favoritUmschalten(id)} aria-pressed={favorit} aria-label={favorit ? 'Kein Favorit mehr' : 'Als Favorit merken'}>{favorit ? '★' : '☆'}</button>
+          <button class="stern nicht-drucken" class:an={favorit} onclick={() => favoritUmschalten(id)} aria-pressed={favorit} aria-label={favorit ? tr('Kein Favorit mehr') : tr('Als Favorit merken')}>{favorit ? '★' : '☆'}</button>
         </div>
         {#if r.untertitel}<p class="unter">{r.untertitel}</p>{/if}
         {#if r.variante}<VariantenLeiste gruppe={r.variante.gruppe} id={daten.id} />{/if}
@@ -285,37 +286,39 @@
           {#if r.portionen && portionen}
             <span class="portionen">
               🍽
-              <button class="mini nicht-drucken" onclick={() => portionenAendern(-1)} disabled={portionen <= 1} aria-label="Weniger Portionen">−</button>
-              <span class:skaliert={faktor !== 1}>{anzahl(portionen)} {portionen === 1 ? 'Portion' : 'Portionen'}</span>
-              <button class="mini nicht-drucken" onclick={() => portionenAendern(1)} aria-label="Mehr Portionen">+</button>
+              <button class="mini nicht-drucken" onclick={() => portionenAendern(-1)} disabled={portionen <= 1} aria-label={tr('Weniger Portionen')}>−</button>
+              <span class:skaliert={faktor !== 1}>{anzahl(portionen)} {tr(portionen === 1 ? 'Portion' : 'Portionen')}</span>
+              <button class="mini nicht-drucken" onclick={() => portionenAendern(1)} aria-label={tr('Mehr Portionen')}>+</button>
             </span>
           {/if}
-          {#if r.zeit?.gesamt_min}<span>⏱ {formatDauer(r.zeit.gesamt_min)}{#if r.zeit.aktiv_min}{' '}(aktiv {formatDauer(r.zeit.aktiv_min)}){/if}</span>{/if}
-          {#if ernaehrungVon(r.tags)}{@const e = ernaehrungVon(r.tags)!}<span>{ERNAEHRUNG_ICON[e]} {e}</span>{/if}
-          {#if verlauf.length}<button class="gekocht-info" onclick={() => document.getElementById('verlauf')?.scrollIntoView({ behavior: 'smooth' })}>✓ zuletzt gekocht {vorWann(verlauf[0].datum)}{#if verlauf.length > 1}{' '}· {verlauf.length}×{/if}</button>{/if}
+          {#if r.zeit?.gesamt_min}<span>⏱ {formatDauer(r.zeit.gesamt_min)}{#if r.zeit.aktiv_min}{' '}({tr('aktiv')} {formatDauer(r.zeit.aktiv_min)}){/if}</span>{/if}
+          {#if ernaehrungVon(r.tags)}{@const e = ernaehrungVon(r.tags)!}<span>{ERNAEHRUNG_ICON[e]} {tr(e)}</span>{/if}
+          {#if verlauf.length}<button class="gekocht-info" onclick={() => document.getElementById('verlauf')?.scrollIntoView({ behavior: 'smooth' })}>✓ {tr('zuletzt gekocht')} {vorWann(verlauf[0].datum)}{#if verlauf.length > 1}{' '}· {verlauf.length}×{/if}</button>{/if}
         </p>
-        {#if vorhandeneBilder.length === 0}
-          <p class="warnhinweis">⚠ Dieses Rezept hat noch kein Bild. Tippe auf „📷 Foto“, um eines hinzuzufügen.</p>
+        {#if !nurLesen && vorhandeneBilder.length === 0}
+          <p class="warnhinweis">{tr('⚠ Dieses Rezept hat noch kein Bild. Tippe auf „📷 Foto“, um eines hinzuzufügen.')}</p>
         {/if}
         <div class="aktionen nicht-drucken">
-          <a class="knopf" href="#/bearbeiten/{encodeURIComponent(daten.id)}">✎ Bearbeiten</a>
-          <button class="knopf" onclick={fotoAufnehmen} disabled={!!speichert}>📷 Foto</button>
-          <button class="knopf" class:an={kochen} onclick={kochenUmschalten} aria-pressed={kochen} title="Bildschirm bleibt an, Schritte abhaken">👩‍🍳 Kochen</button>
+          {#if !nurLesen}<a class="knopf" href="#/bearbeiten/{encodeURIComponent(daten.id)}">✎ {tr('Bearbeiten')}</a>{/if}
+          {#if !nurLesen}<button class="knopf" onclick={fotoAufnehmen} disabled={!!speichert}>📷 {tr('Foto')}</button>{/if}
+          <button class="knopf" class:an={kochen} onclick={kochenUmschalten} aria-pressed={kochen} title={tr('Bildschirm bleibt an, Schritte abhaken')}>👩‍🍳 {tr('Kochen')}</button>
           <div class="menue">
-            <button class="knopf" onclick={() => (menueOffen = !menueOffen)} aria-expanded={menueOffen} aria-label="Weitere Aktionen">⋯</button>
+            <button class="knopf" onclick={() => (menueOffen = !menueOffen)} aria-expanded={menueOffen} aria-label={tr('Weitere Aktionen')}>⋯</button>
             {#if menueOffen}
               <div class="menue-hintergrund" role="presentation" onclick={() => { menueOffen = false; loeschenBestaetigen = false; }}></div>
               <div class="menue-liste" role="menu">
-                <button role="menuitem" onclick={() => aufListe(fehlendeZutaten())}>🛒 Auf die Einkaufsliste</button>
-                <button role="menuitem" onclick={() => { menueOffen = false; gekochtFragen = true; }}>✓ Gekocht eintragen</button>
-                <button role="menuitem" onclick={() => rezeptTeilen(false)}>↗ Rezept teilen</button>
-                <button role="menuitem" onclick={() => rezeptTeilen(true)}>↗ Zutaten teilen</button>
-                <a role="menuitem" href="#/druck/{encodeURIComponent(daten.id)}">🖨 A4-Ansicht</a>
+                <button role="menuitem" onclick={() => aufListe(fehlendeZutaten())}>🛒 {tr('Auf die Einkaufsliste')}</button>
+                <button role="menuitem" onclick={() => { menueOffen = false; gekochtFragen = true; }}>✓ {tr('Gekocht eintragen')}</button>
+                <button role="menuitem" onclick={() => rezeptTeilen(false)}>↗ {tr('Rezept teilen')}</button>
+                <button role="menuitem" onclick={() => rezeptTeilen(true)}>↗ {tr('Zutaten teilen')}</button>
+                {#if !nurLesen}
+                <a role="menuitem" href="#/druck/{encodeURIComponent(daten.id)}">🖨 {tr('A4-Ansicht')}</a>
                 {#if !istApp}<a role="menuitem" href="/api/rezepte/{encodeURIComponent(daten.id)}/pdf">⤓ PDF</a>{/if}
                 {#if loeschenBestaetigen}
-                  <button role="menuitem" class="gefahr" onclick={loeschen}>Wirklich löschen?</button>
+                  <button role="menuitem" class="gefahr" onclick={loeschen}>{tr('Wirklich löschen?')}</button>
                 {:else}
-                  <button role="menuitem" class="gefahr" onclick={() => (loeschenBestaetigen = true)}>🗑 Löschen</button>
+                  <button role="menuitem" class="gefahr" onclick={() => (loeschenBestaetigen = true)}>🗑 {tr('Löschen')}</button>
+                {/if}
                 {/if}
               </div>
             {/if}
@@ -326,38 +329,38 @@
 
       <section>
         <div class="abschnitt-kopf">
-          <h2>Rezept</h2>
+          <h2>{tr('Rezept')}</h2>
           <div class="kopf-rechts nicht-drucken">
-            <button class="knopf einkauf-knopf" class:an={einkauf} onclick={einkaufUmschalten} aria-pressed={einkauf} aria-label="Einkaufsansicht">🛒</button>
-            <div class="umschalter" role="group" aria-label="Darstellung">
-              <button class:aktiv={ansicht === 'schritte'} onclick={() => ansichtWechseln('schritte')}>Schritte</button>
-              <button class:aktiv={ansicht === 'tabelle'} onclick={() => ansichtWechseln('tabelle')}>Tabelle</button>
-              <button class:aktiv={ansicht === 'liste'} onclick={() => ansichtWechseln('liste')}>Liste</button>
+            <button class="knopf einkauf-knopf" class:an={einkauf} onclick={einkaufUmschalten} aria-pressed={einkauf} aria-label={tr('Einkaufsansicht')}>🛒</button>
+            <div class="umschalter" role="group" aria-label={tr('Darstellung')}>
+              <button class:aktiv={ansicht === 'schritte'} onclick={() => ansichtWechseln('schritte')}>{tr('Schritte')}</button>
+              <button class:aktiv={ansicht === 'tabelle'} onclick={() => ansichtWechseln('tabelle')}>{tr('Tabelle')}</button>
+              <button class:aktiv={ansicht === 'liste'} onclick={() => ansichtWechseln('liste')}>{tr('Liste')}</button>
             </div>
           </div>
         </div>
         {#if faktor !== 1}
           <p class="umgerechnet">
-            Mengen umgerechnet (×{faktor.toLocaleString('de-DE', { maximumFractionDigits: 2 })}), Angaben in den Schritttexten gelten fürs Original.
-            <button class="link" onclick={() => (faktor = 1)}>Original</button>
+            {tr('Mengen umgerechnet (×{0}), Angaben in den Schritttexten gelten fürs Original.', faktor.toLocaleString(locale(), { maximumFractionDigits: 2 }))}
+            <button class="link" onclick={() => (faktor = 1)}>{tr('Original')}</button>
           </p>
         {:else}
-          <p class="tipp nicht-drucken">Menge antippen, um das Rezept auf das umzurechnen, was du da hast.</p>
+          <p class="tipp nicht-drucken">{tr('Menge antippen, um das Rezept auf das umzurechnen, was du da hast.')}</p>
         {/if}
         {#if einkauf}
           <div class="einkauf-info">
-            {#if vorrat.fehler}<span class="status-kaufen">Vorrat nicht erreichbar: {vorrat.fehler}</span>
-            {:else if zuKaufen.length === 0}<strong class="status-da">✓ Alles da!</strong>{#if knapp.length} Nur knapp: {knapp.map((e) => e.z.name).join(', ')}.{/if}
+            {#if vorrat.fehler}<span class="status-kaufen">{tr('Vorrat nicht erreichbar')}: {vorrat.fehler}</span>
+            {:else if zuKaufen.length === 0}<strong class="status-da">✓ {tr('Alles da!')}</strong>{#if knapp.length} {tr('Nur knapp')}: {knapp.map((e) => e.z.name).join(', ')}.{/if}
             {:else}
-              <strong class="status-kaufen">🛒 Zu kaufen: {zuKaufen.length} von {einkaufListe.length}</strong> – {zuKaufen.map((e) => e.z.name).join(', ')}{#if knapp.length}{" "}<span class="status-knapp">· ⚠ knapp: {knapp.map((e) => e.z.name).join(', ')}</span>{/if}
+              <strong class="status-kaufen">🛒 {tr('Zu kaufen: {0} von {1}', zuKaufen.length, einkaufListe.length)}</strong> – {zuKaufen.map((e) => e.z.name).join(', ')}{#if knapp.length}{" "}<span class="status-knapp">· ⚠ {tr('knapp')}: {knapp.map((e) => e.z.name).join(', ')}</span>{/if}
             {/if}
             {#if zuKaufen.length || knapp.length}
               <span class="liste-knoepfe">
-                {#if zuKaufen.length}<button class="knopf primaer" onclick={() => aufListe(zuKaufen.map((e) => e.z))}>🛒 {zuKaufen.length} auf die Einkaufsliste</button>{/if}
-                {#if knapp.length}<button class="knopf" onclick={() => aufListe(knapp.map((e) => e.z))}>＋ {knapp.length} knappe</button>{/if}
+                {#if zuKaufen.length}<button class="knopf primaer" onclick={() => aufListe(zuKaufen.map((e) => e.z))}>🛒 {tr('{0} auf die Einkaufsliste', zuKaufen.length)}</button>{/if}
+                {#if knapp.length}<button class="knopf" onclick={() => aufListe(knapp.map((e) => e.z))}>＋ {tr('{0} knappe', knapp.length)}</button>{/if}
               </span>
             {/if}
-            <span class="leise">Zutat antippen, um den Vorrat zu ändern · <a href="#/vorrat">Vorrat öffnen</a> · <a href="#/einkauf">Einkaufsliste</a></span>
+            <span class="leise">{tr('Zutat antippen, um den Vorrat zu ändern')} · <a href="#/vorrat">{tr('Vorrat öffnen')}</a> · <a href="#/einkauf">{tr('Einkaufsliste')}</a></span>
           </div>
         {/if}
         {#if ansicht === 'schritte'}
@@ -368,8 +371,9 @@
               <RezeptTabelle rezept={r} {einkauf} vorratZeigen {faktor} {zoom} timerTitel={r.titel} onzutat={(z) => (gewaehlteZutat = z)} onmenge={(z) => (mengeZutat = z)} />
             {/snippet}
           </TabellenZoom>
-          <p class="leise tabelle-hinweis">Von links nach rechts lesen: Alles in der ersten Spalte kann sofort losgehen. Ein Schritt reicht so weit, bis er in den nächsten eingeht. Mit zwei Fingern zoomen, ⤢ zeigt die ganze Tabelle.</p>
+          <p class="leise tabelle-hinweis">{tr('Von links nach rechts lesen: Alles in der ersten Spalte kann sofort losgehen. Ein Schritt reicht so weit, bis er in den nächsten eingeht. Mit zwei Fingern zoomen, ⤢ zeigt die ganze Tabelle.')}</p>
         {:else}
+          {#if r.vorbereitung?.length}<ul>{#each r.vorbereitung as v, i (i)}<li>{v}</li>{/each}</ul>{/if}
           <div class="liste">
             <ul class="zutaten">
               {#each r.zutaten as z (z.id)}
@@ -378,7 +382,7 @@
                 <li class={einkauf && m ? `e-${m}` : ''}>
                   {#if kannUmrechnen}<button class="zutat-knopf m" class:skaliert={faktor !== 1} onclick={() => (mengeZutat = z)}>{formatMenge(skaliereMenge(z.menge, z.einheit, faktor), z.einheit)}</button>
                   {:else}<span class="m">{formatMenge(z.menge, z.einheit)}</span>{/if}
-                  <button class="zutat-knopf" onclick={() => (gewaehlteZutat = z)}>{#if m}<span class="icon status-{m}">{VORRAT_ICON[m]}</span>{/if}{z.name}{#if z.hinweis}{' '}<span class="h">({z.hinweis})</span>{/if}</button>
+                  <button class="zutat-knopf" onclick={() => (gewaehlteZutat = z)}>{#if m}<span class="icon status-{m}">{VORRAT_ICON[m]}</span>{/if}{z.name}{#if z.hinweis}{' '}<span class="h">({skaliereHinweis(z.hinweis, z.einheit, faktor)})</span>{/if}</button>
                 </li>
               {/each}
             </ul>
@@ -386,8 +390,8 @@
               {#each reihenfolge as { schritt, nummer } (schritt.id)}
                 {@const fertig = kochen && abgehakt.has(schritt.id)}
                 <li class:fertig class:kochen>
-                  {#if kochen}<button class="haken" onclick={() => haken(schritt.id)} aria-pressed={fertig} aria-label="Schritt {nummer} erledigt">{fertig ? '✓' : nummer}</button>{/if}
-                  <span class="text"><SchrittText text={schritt.text} titel="{r.titel} · Schritt {nummer}" /></span>
+                  {#if kochen}<button class="haken" onclick={() => haken(schritt.id)} aria-pressed={fertig} aria-label={tr('Schritt {0} erledigt', nummer)}>{fertig ? '✓' : nummer}</button>{/if}
+                  <span class="text"><SchrittText text={schritt.text} titel={`${r.titel} · ${tr('Schritt {0}', nummer)}`} /></span>
                 </li>
               {/each}
             </ol>
@@ -397,20 +401,20 @@
 
       {#if daten.notizen.trim()}
         <section class="notizen">
-          <h2>Notizen</h2>
+          <h2>{tr('Notizen')}</h2>
           <Markdown text={daten.notizen} />
         </section>
       {/if}
       {#if verlauf.length}
         <section class="verlauf" id="verlauf">
-          <h2>Gekocht</h2>
+          <h2>{tr('Gekocht')}</h2>
           <ul>
             {#each verlauf as g (g.id)}
               <li>
-                <span class="datum">{new Date(g.datum).toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
-                {#if g.bewertung}<span class="sterne" aria-label="{g.bewertung} von 5 Sternen">{'★'.repeat(g.bewertung)}<span class="leer-sterne">{'★'.repeat(5 - g.bewertung)}</span></span>{/if}
+                <span class="datum">{new Date(g.datum).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                {#if g.bewertung}<span class="sterne" aria-label={tr('{0} von 5 Sternen', g.bewertung)}>{'★'.repeat(g.bewertung)}<span class="leer-sterne">{'★'.repeat(5 - g.bewertung)}</span></span>{/if}
                 {#if g.notiz}<span class="notiz">{g.notiz}</span>{/if}
-                <button class="x nicht-drucken" onclick={() => verlaufLoeschen(g)} aria-label="Eintrag löschen">✕</button>
+                <button class="x nicht-drucken" onclick={() => verlaufLoeschen(g)} aria-label={tr('Eintrag löschen')}>✕</button>
               </li>
             {/each}
           </ul>
@@ -427,8 +431,8 @@
               <div class="video-rahmen"><iframe src={r.video.url} title="Video" allow="fullscreen; encrypted-media" allowfullscreen></iframe></div>
             {:else}
               <p>
-                <button class="knopf" onclick={() => (videoLaden = true)}>▶ Video hier laden (online)</button>
-                <a class="knopf" href={r.video.url} target="_blank" rel="noopener">Video in neuem Tab ↗</a>
+                <button class="knopf" onclick={() => (videoLaden = true)}>▶ {tr('Video hier laden (online)')}</button>
+                <a class="knopf" href={r.video.url} target="_blank" rel="noopener">{tr('Video in neuem Tab')} ↗</a>
               </p>
             {/if}
           {/if}
@@ -437,7 +441,7 @@
 
       {#if r.quelle?.url || r.quelle?.name}
         <p class="quelle">
-          Quelle:
+          {tr('Quelle:')}
           {#if r.quelle.url}<a href={r.quelle.url} target="_blank" rel="noopener">{r.quelle.name ?? r.quelle.url}</a>{:else}{r.quelle.name}{/if}
         </p>
       {/if}

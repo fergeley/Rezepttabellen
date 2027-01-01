@@ -1,3 +1,4 @@
+import { tr } from '@mrt/shared';
 import type { Rezept, RezeptInfo, SammlungName, SammlungTypen, SpeichernAnfrage, SpeichernAntwort, VorratArtikel } from '@mrt/shared';
 import { ApiFehler, blobZuBase64, type RezeptVoll, type Store } from './types.ts';
 import { einstellungen } from '../einstellungen.ts';
@@ -13,7 +14,7 @@ export class HttpStore implements Store {
     if (pw) headers['X-App-Passwort'] = pw;
     const res = await fetch(this.basis + pfad, { ...init, headers });
     const daten = res.headers.get('content-type')?.includes('json') ? await res.json() : null;
-    if (!res.ok) throw new ApiFehler(res.status, daten?.fehler ?? res.statusText, daten?.details);
+    if (!res.ok) throw new ApiFehler(res.status, tr(daten?.fehler ?? res.statusText), daten?.details);
     return daten as T;
   }
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tr } from '@mrt/shared';
   import { tick } from 'svelte';
   import QRCode from 'qrcode';
   import { formatDauer } from '@mrt/shared';
@@ -70,7 +71,7 @@
   zoomBerechnen();
 
   async function drucken() {
-    if (istApp) await Drucker.drucken({ titel: r?.titel ?? 'Rezept' });
+    if (istApp) await Drucker.drucken({ titel: r?.titel ?? tr('Rezept') });
     else window.print();
   }
 </script>
@@ -79,10 +80,10 @@
 
 {#if !renderer}
   <div class="leiste nicht-drucken">
-    <button class="knopf" onclick={zurueck}>← Zurück</button>
-    <span class="info">{#if skala < 1}Auf {Math.round(skala * 100)} % verkleinert{/if}{#if gekuerzt} · Notizen gekürzt{/if}</span>
+    <button class="knopf" onclick={zurueck}>← {tr('Zurück')}</button>
+    <span class="info">{#if skala < 1}{tr('Auf {0} % verkleinert', Math.round(skala * 100))}{/if}{#if gekuerzt} · {tr('Notizen gekürzt')}{/if}</span>
     <div class="rechts">
-      <button class="knopf primaer" onclick={drucken}>🖨 {istApp ? 'Drucken / als PDF' : 'Drucken'}</button>
+      <button class="knopf primaer" onclick={drucken}>🖨 {tr(istApp ? 'Drucken / als PDF' : 'Drucken')}</button>
       {#if !istApp}<a class="knopf" href="/api/rezepte/{encodeURIComponent(id)}/pdf">⤓ PDF</a>{/if}
     </div>
   </div>
@@ -101,9 +102,9 @@
             <h1>{r.titel}</h1>
             {#if r.untertitel}<p class="unter">{r.untertitel}</p>{/if}
             <dl class="meta">
-              {#if r.portionen}<div><dt>Portionen</dt><dd>{r.portionen}</dd></div>{/if}
-              {#if r.zeit?.gesamt_min}<div><dt>Gesamtzeit</dt><dd>{formatDauer(r.zeit.gesamt_min)}</dd></div>{/if}
-              {#if r.zeit?.aktiv_min}<div><dt>Aktiv</dt><dd>{formatDauer(r.zeit.aktiv_min)}</dd></div>{/if}
+              {#if r.portionen}<div><dt>{tr('Anzahl Portionen')}</dt><dd>{r.portionen}</dd></div>{/if}
+              {#if r.zeit?.gesamt_min}<div><dt>{tr('Gesamtzeit')}</dt><dd>{formatDauer(r.zeit.gesamt_min)}</dd></div>{/if}
+              {#if r.zeit?.aktiv_min}<div><dt>{tr('Aktiv')}</dt><dd>{formatDauer(r.zeit.aktiv_min)}</dd></div>{/if}
             </dl>
           </div>
           <div class="kopf-bild">
@@ -117,18 +118,18 @@
           <div class="notizen" class:gekuerzt bind:this={notizenEl}>
             <Markdown text={daten.notizen} />
           </div>
-          {#if gekuerzt}<p class="kuerzung">… vollständige Notizen in der App</p>{/if}
+          {#if gekuerzt}<p class="kuerzung">{tr('… vollständige Notizen in der App')}</p>{/if}
         {/if}
 
         <footer class="fuss">
           <div class="quelle">
             {#if r.quelle?.name || r.quelle?.url}
-              <strong>Quelle:</strong> {r.quelle.name ?? ''}<br />
+              <strong>{tr('Quelle:')}</strong> {r.quelle.name ?? ''}<br />
               {#if r.quelle.url}<span class="url">{r.quelle.url}</span>{/if}
             {/if}
           </div>
           <div class="qrs">
-            {#if qrQuelle}<figure><div class="qr">{@html qrQuelle}</div><figcaption>Quelle</figcaption></figure>{/if}
+            {#if qrQuelle}<figure><div class="qr">{@html qrQuelle}</div><figcaption>{tr('Quelle')}</figcaption></figure>{/if}
             {#if qrVideo}<figure><div class="qr">{@html qrVideo}</div><figcaption>Video</figcaption></figure>{/if}
           </div>
         </footer>
