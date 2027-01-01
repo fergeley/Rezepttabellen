@@ -83,5 +83,10 @@ try {
   stop((e as Error).message);
 }
 fs.renameSync(copy, to);
-fs.renameSync(from, backup);
+try {
+  fs.renameSync(from, backup);
+} catch (e) {
+  fs.rmSync(to, { recursive: true, force: true }); // the copy; the originals are still in rezepte/
+  stop((e as Error).message);
+}
 console.log(`${count} recipes converted → ${to}\nOriginals → ${backup}`);

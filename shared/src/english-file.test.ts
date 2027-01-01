@@ -52,6 +52,12 @@ describe('English recipe files', () => {
     const unit = leseRezeptYaml(english.replace('unit: tbsp', 'unit: handful'));
     expect(unit).toMatchObject({ ok: false, fehler: [expect.stringMatching(/^ingredients\.0\.unit: .*"tbsp".*"cup"/)] });
   });
+  it('never drops ingredients or steps when a file mixes both languages', () => {
+    const r = { ok: true, rezept: { titel: 'Banana Nut Bread', zutaten: [{}, {}, {}], schritte: [{}] } };
+    for (const [en, de] of [['title', 'titel'], ['ingredients', 'zutaten'], ['steps', 'schritte']]) {
+      expect(leseRezeptYaml(english.replace(`${en}:`, `${de}:`))).toMatchObject(r);
+    }
+  });
   it('reads a German file as German even with extra English keys', () => {
     expect(leseRezeptYaml('id: x\ntitel: B\ntitle: A\nsource: book\nservings: 3\n')).toEqual({ ok: true, rezept: { id: 'x', titel: 'B', tags: [], bilder: [], zutaten: [], schritte: [] } });
   });

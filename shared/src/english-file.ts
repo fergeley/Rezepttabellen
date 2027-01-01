@@ -77,10 +77,15 @@ function convert(data: Obj, direction: FileLanguage): Obj {
   return out;
 }
 
-/** `titel` always means German, so an extra English-looking key in a German file is ignored like any unknown key. */
+/**
+ * An extra English-looking key in a German file is ignored like any unknown key. But ingredients or steps
+ * without their German twin always count, so a file that mixes both languages never loses them.
+ */
 export function fileLanguage(data: unknown): FileLanguage {
-  const english = flip(KEYS.root);
-  return isObj(data) && !Object.hasOwn(data, 'titel') && Object.keys(data).some((k) => Object.hasOwn(english, k)) ? 'en' : 'de';
+  if (!isObj(data)) return 'de';
+  const has = (k: string) => Object.hasOwn(data, k);
+  if ((has('ingredients') && !has('zutaten')) || (has('steps') && !has('schritte'))) return 'en';
+  return !has('titel') && Object.values(KEYS.root).some(has) ? 'en' : 'de';
 }
 
 /** Parsed YAML in either language → German model (not validated yet). Throws if an English file has the same key in both languages. */

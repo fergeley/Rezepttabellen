@@ -376,7 +376,7 @@ export function sammlungsSprache(dataDir: string): FileLanguage {
     const d = path.join(dataDir, FILE_NAMES[s].folder);
     return fs.existsSync(d) && fs.readdirSync(d).some((n) => !n.startsWith('.'));
   };
-  if (voll('de') && voll('en')) throw new Error(`Recipes found in both rezepte/ and recipes/ in ${dataDir}. Move them into one folder.`);
+  if (voll('de') && voll('en')) throw new Error(`Recipes found in both rezepte/ and recipes/ in ${dataDir}. Move them into one folder. (If to-english.ts was interrupted: move recipes/ away and run it again.)`);
   if (voll('de')) return 'de';
   return fs.existsSync(path.join(dataDir, FILE_NAMES.en.folder)) ? 'en' : 'de';
 }
