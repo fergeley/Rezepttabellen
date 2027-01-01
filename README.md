@@ -118,8 +118,8 @@ signed with the same key as the installed app, so serve the same APK flavour you
 - Share a recipe or just its ingredients as text, with the current scaled amounts.
 
 **Finding recipes**
-- Three overview layouts: tiles, details (with time, ingredients and what is missing from your
-  pantry), and **Discover** — one recipe per screen, swipe up like reels, endless.
+- Two overview layouts: tiles, and details (with time, ingredients and what is missing from your
+  pantry).
 - Full-text search over titles, tags and **ingredients**; filters for diet (vegan, vegetarian,
   pescetarian, meat — derived from tags) and time (≤ 30/45/60 min).
 - **Fridge mode**: enter what you have and see recipes that use *all* or *at least one* of it.

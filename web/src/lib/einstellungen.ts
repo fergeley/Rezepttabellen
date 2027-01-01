@@ -19,7 +19,7 @@ const VORGABE_SERVER = (import.meta.env.VITE_SERVER_URL as string | undefined) ?
 const VORGABE_PASSWORT = (import.meta.env.VITE_APP_PASSWORT as string | undefined) ?? '';
 
 export type Ansicht = 'schritte' | 'tabelle' | 'liste';
-export type UebersichtModus = 'kacheln' | 'details' | 'discover';
+export type UebersichtModus = 'kacheln' | 'details';
 export const SORTIERUNGEN = { az: 'A–Z', neu: 'Neu', schnell: 'Schnell', zuletzt: 'Zuletzt gekocht', lange: 'Lange nicht gekocht' } as const;
 export type Sortierung = keyof typeof SORTIERUNGEN;
 
@@ -47,8 +47,7 @@ export const einstellungen = {
   },
   /** Darstellung der Übersicht */
   get uebersicht(): UebersichtModus {
-    const v = lesen('uebersicht');
-    return v === 'details' || v === 'discover' ? v : 'kacheln';
+    return lesen('uebersicht') === 'details' ? 'details' : 'kacheln';
   },
   set uebersicht(v: UebersichtModus) {
     schreiben('uebersicht', v);
